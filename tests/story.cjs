@@ -1,0 +1,21 @@
+const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
+const src=require('./source.cjs')('winror-story16');
+class Node{constructor(t='div'){this.tagName=t;this.children=[];this.textContent='';this.value='';this.style={};this.dataset={};this.classList={add:()=>{}};} append(...els){this.children.push(...els)} replaceChildren(...els){this.children=els} setAttribute(k,v){this[k]=v} remove(){} querySelector(s){return this.fields?.[s]||null}}
+const storage={};function run(previous={}){
+ let roots=[],booted=[],lastOverlay,saveCount=0,modem=false,reloaded=0,stopped=0,requires=0;const menu=new Node(),clock=new Node(),gate=new Node();
+ const state={...previous};const localStorage={getItem:k=>storage[k]||null,setItem:(k,v)=>storage[k]=v,removeItem:k=>delete storage[k]};const document={readyState:'complete',getElementById:n=>({menu,clock}[n]),createElement:n=>new Node(n),querySelectorAll:s=>roots.flatMap(w=>w.fields[s]?[w.fields[s]]:[]),addEventListener:()=>{}};
+ const c={document,localStorage,state,gate,window:{winrorNet:{online:()=>modem,require:()=>requires++}},boot:h=>booted.push(h),sound:false,ac:null,amb:{gain:{value:.12}},save:()=>saveCount++,overlay:()=>lastOverlay=new Node(),win:(title,html)=>{const w=new Node();w.title=title;w.fields={};for(const m of html.matchAll(/\b(data-[a-z-]+)(?=[ >])/g))w.fields['['+m[1]+']']=new Node();roots.push(w);return w},addAction:(p,label,fn)=>{const b=new Node('button');b.textContent=label;b.onclick=fn;p.append(b)},shutdown:()=>stopped++,location:{reload:()=>reloaded++}};
+ vm.createContext(c);vm.runInContext(src,c);const api=c.window.winrorStory16;assert.deepEqual(booted,[true]);assert.equal(gate.style.display,'none');assert.equal(menu.children[0].textContent,'Журнал концовок');assert.equal(clock.role,'button');
+ function journal(){return api.journal().querySelector('[data-story-count]').textContent}
+ function openEnd(id,code,heading){const w=api.challenge(id),form=w.querySelector('[data-form]');const input=form.children.find(x=>x.tagName==='input');if(input)input.value=code;const b=form.children.find(x=>x.tagName==='button'&&x.textContent===heading);assert(b,`${id} missing button`);b.onclick();return w}
+ return {api,state,clock,menu,journal,openEnd,overlay:()=>lastOverlay,modem:yes=>modem=yes,storage,counts:()=>({saveCount,reloaded,stopped,requires})};
+}
+const r=run();const api=r.api;assert.equal(api.allowed('cycle'),false);assert.match(api.challenge('cycle').querySelector('[data-intro]').textContent,/Восстановите/);assert.equal(api.allowed('last'),false);r.state.restored=true;r.state.unlocked=true;
+assert.equal(api.allowed('operator'),false);assert.equal(api.allowed('camera0'),false);assert.equal(api.allowed('callback'),false);
+let w=r.openEnd('cycle','bad','Установить время');assert.match(w.querySelector('[data-result]').textContent,/Код не принят/);assert(!r.state.ending);
+r.openEnd('cycle','03:18','Установить время');assert.equal(r.state.ending,'cycle');assert.equal(r.clock.textContent,'03:18');assert.match(r.journal(),/1 из 12/);r.overlay().children.find(x=>x.textContent==='Новая игра').onclick();assert.equal(r.counts().reloaded,1);
+const r2=run();assert.match(r2.journal(),/1 из 12/);Object.assign(r2.state,{restored:true,unlocked:true,memory:true,crashed:true});r2.modem(true);
+for(const x of [['operator','07','Проверить пропуск'],['backup',null,'Создать резервную копию'],['zero','0000','Восстановить сектор'],['camera0','00','Переключить сигнал'],['callback',null,'Ответить на вызов']]){r2.openEnd(...x);assert.equal(r2.state.ending,x[0])}
+assert.match(r2.journal(),/6 из 12/);assert(!r2.api.allowed('last'));
+for(const id of ['end','stay','erase','transmit','realization'])r2.api.remember(id);assert(r2.api.allowed('last'));assert.match(r2.journal(),/11 из 12/);r2.openEnd('last',null,'Загрузить последний сектор');assert.equal(r2.state.ending,'last');assert.match(r2.journal(),/12 из 12/);r2.overlay().children.find(x=>x.textContent==='Выключить компьютер').onclick();assert.equal(r2.counts().stopped,1);assert.equal(r2.clock.textContent,'08:00');assert.equal(JSON.parse(storage.winrorEndings16).length,12);
+console.log('PASS: auto startup, story gates, bad code, seven new endings, journal migration/collection, final gate, persisted progress, reset and shutdown controls.');
