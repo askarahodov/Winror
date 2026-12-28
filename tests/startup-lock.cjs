@@ -18,7 +18,15 @@ async function main(){
     const task=start({locks,activate:()=>{events.push('activate');if(fail)throw Error('activation')},report:s=>events.push(s),hold:()=>{events.push('hold');return held}});
     await new Promise(resolve=>setImmediate(resolve));
     assert.deepEqual(events,['acquired','activate',fail?'failed':'active','hold']);
-    release();await task;assert.equal(events.at(-1),'released');
+    release();await new Promise(resolve=>setImmediate(resolve));assert.equal(events.at(-1),'hold');
+    void task;
+  }
+  for(const reject of [false,true]){
+    let activated=false,returned=false;
+    const locks={request:async(n,o,cb)=>{await cb({name:n});returned=true}};
+    void start({locks,activate:()=>{activated=true},report:()=>{throw Error('report')},hold:()=>reject?Promise.reject(Error('hold')):Promise.resolve()});
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(activated,true);assert.equal(returned,false);
   }
   console.log('PASS: startup controller refuses unavailable locks and holds through activation failure');
 }
