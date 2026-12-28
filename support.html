@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Winror — Центр поддержки</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#008080;color:#111;font:14px Tahoma,Arial,sans-serif;padding:24px}.window{max-width:980px;margin:0 auto;background:#c0c0c0;border:3px outset #ddd;box-shadow:8px 8px 0 #003f3f}.title{background:#000080;color:#fff;padding:10px 14px;font-weight:bold;display:flex;justify-content:space-between}.body{padding:18px}.intro{background:#fff;border:2px inset #ddd;padding:14px;margin-bottom:16px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.panel{background:#eee;border:2px groove #fff;padding:14px;min-width:0}h2{font-size:16px;color:#000080;margin:0 0 12px}details{background:#fff;border:1px solid #999;padding:10px;margin:8px 0}summary{cursor:pointer;font-weight:bold}details p{line-height:1.5;margin-bottom:0}label{display:block;font-weight:bold;margin:10px 0}input,select,textarea{width:100%;display:block;margin-top:5px;padding:8px;border:2px inset #ddd;font:14px Tahoma}textarea{resize:vertical}button{background:#c0c0c0;border:2px outset #eee;padding:9px 14px;font-weight:bold;cursor:pointer}button:active{border-style:inset}.note{font-size:12px;line-height:1.5;color:#444}.footer{border-top:1px solid #999;margin-top:16px;padding-top:12px;font-size:12px;color:#444}@media(max-width:680px){body{padding:8px}.grid{grid-template-columns:1fr}.body{padding:10px}.title{display:block}}
+</style></head><body><main class="window"><header class="title"><span>WINROR — ЦЕНТР ПОДДЕРЖКИ</span><span>HELP DESK 98</span></header><div class="body">
+<div class="intro"><b>Добро пожаловать!</b><p>Здесь можно найти ответ или подготовить обращение разработчику Winror. Центр работает локально; публикация обращения происходит только после твоего подтверждения на GitHub.</p></div>
+<div class="grid"><section class="panel"><h2>Быстрая помощь</h2>
+<details open><summary>Winror не запускается</summary><p>Обнови страницу. Если запускаешь HTML-файл локально, попробуй актуальный Firefox или Chromium. Если проблема повторяется, укажи браузер и способ запуска.</p></details>
+<details><summary>Нет звука или музыка обрезана</summary><p>Проверь громкость вкладки и разрешение браузера на воспроизведение. Некоторые браузеры разрешают звук только после первого нажатия. Укажи название трека и устройство.</p></details>
+<details><summary>Интерфейс не помещается на телефоне</summary><p>Проверь портретную и альбомную ориентацию, обнови страницу и укажи модель устройства, разрешение экрана и браузер.</p></details>
+<details><summary>Как предложить новую функцию?</summary><p>Выбери «Предложение» в форме и опиши, что функция должна делать и зачем она нужна.</p></details>
+<details><summary>Как отправить обращение?</summary><p>Заполни форму. Откроется GitHub с черновиком. Проверь текст и отправь его кнопкой Submit на GitHub.</p></details>
+</section><section class="panel"><h2>Написать разработчику</h2><form id="support-form">
+<label>Тип обращения<select name="kind"><option>Ошибка</option><option>Предложение</option><option>Вопрос</option></select></label>
+<label>Краткий заголовок<input name="title" maxlength="100" required placeholder="Например: не открывается музыка"></label>
+<label>Версия и устройство<input name="environment" maxlength="180" placeholder="Winror TEST 19, Windows / Android, Firefox / Chrome"></label>
+<label>Подробности<textarea name="details" maxlength="3000" rows="7" required placeholder="Что произошло? Что ожидалось? Как повторить?"></textarea></label>
+<p class="note">Форма не отправляет данные автоматически, не собирает телеметрию и не требует вводить пароли или личные данные. Текст будет передан в GitHub только после твоего подтверждения.</p>
+<button type="submit">Продолжить на GitHub</button></form></section></div>
+<footer class="footer">Winror Support • Открытые обращения видны участникам публичного репозитория. Это не онлайн-чат и не служба мгновенных ответов.</footer></div></main>
+<script>
+document.getElementById('support-form').addEventListener('submit',function(e){e.preventDefault();const d=new FormData(this);const kind=String(d.get('kind')||'Вопрос'),title=String(d.get('title')||'').trim(),environment=String(d.get('environment')||'Не указано').trim(),details=String(d.get('details')||'').trim();if(!title||!details)return;const body='## Окружение\\n'+environment+'\\n\\n## Описание\\n'+details+'\\n\\nОтправлено через Центр поддержки Winror.';const url='https://github.com/askarahodov/Winror/issues/new?title='+encodeURIComponent('['+kind+'] '+title)+'&body='+encodeURIComponent(body);window.open(url,'_blank','noopener,noreferrer');});
+</script></body></html>
