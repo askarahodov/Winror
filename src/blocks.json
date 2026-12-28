@@ -9,7 +9,14 @@
     "index": 1,
     "path": "src/core/legacy-runtime.js",
     "open": "<script>",
-    "close": "</script>"
+    "close": "</script>",
+    "parts": [
+      "src/core/legacy-runtime.js",
+      "src/core/window-manager.js",
+      "src/core/legacy-apps.js",
+      "src/core/storage.js",
+      "src/core/legacy-tail.js"
+    ]
   },
   {
     "index": 2,
