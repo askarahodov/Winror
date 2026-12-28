@@ -51,3 +51,6 @@ WebDriver: тайм-аут создания сессии 120 секунд, пр�
 
 
 `node tests/startup-dom.cjs` checks the candidate ordered classic-script adapter with mock DOM nodes: count/order validation before activation, ID preservation, completion marker cleanup and stopping on incomplete execution. Real DOM execution, CSP behavior, deferred readiness hooks, BFCache and browser process recovery remain unverified. Neither startup adapter is wired into the production assembler yet.
+
+
+Guarded assembler candidate: emits 23 inert classic blocks, three startup scripts, inert monitor and status message. Modem install and story autoBoot defer until all runtime blocks complete. Generated index.html must be rebuilt before CI; previous browser tests do not validate this candidate. Required follow-up: wait for activation in WebDriver, test second tab refusal and fresh state after handoff, BFCache and process restart. No release approval.
