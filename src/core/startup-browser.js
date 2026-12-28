@@ -5,7 +5,8 @@
   const status=document.getElementById('winror-startup-status');
   const messages={busy:'Winror уже открыт в другой вкладке. Закройте её и обновите страницу.',unsupported:'Браузер не поддерживает безопасный запуск.',denied:'Не удалось получить блокировку. Обновите страницу.',failed:'Ошибка запуска. Закройте вкладку и откройте приложение снова.'};
   monitor.inert=true;
-  let suspended=false;
+  let suspended=false,writeAllowed=false;
+  Object.defineProperty(window,'winrorCanPersist',{value:()=>writeAllowed&&!suspended,writable:false,configurable:false});
   // Never resume an already initialized document from the history cache.
   window.addEventListener('pagehide',event=>{
     if(event.persisted){
@@ -30,13 +31,16 @@
     locks,
     activate(){
       if(suspended)throw Error('Suspended startup document');
-      window.winrorStartupDOM.activate(document,23);
+      writeAllowed=true;
+      try{
+        window.winrorStartupDOM.activate(document,23);
       delete window.winrorDeferStartup;
-      for(const fn of deferred)fn();
+        for(const fn of deferred)fn();
+      }catch(error){writeAllowed=false;throw error}
     },
     report(state){
       if(state==='active'&&!suspended){monitor.inert=false;status.hidden=true}
-      else{monitor.inert=true;status.hidden=false;status.textContent=messages[state]||messages.failed}
+      else{writeAllowed=false;monitor.inert=true;status.hidden=false;status.textContent=messages[state]||messages.failed}
     },
     hold:()=>new Promise(()=>{})
   });
