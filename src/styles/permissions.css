@@ -1,0 +1,7 @@
+.cap13-access{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;background:#d9e4f0;border:1px solid #879db6;padding:5px;margin:6px 0}
+.cap13-access span[data-mode="session"]{color:#196337}.cap13-access span[data-mode="deny"]{color:#92232f}
+.cap13-panel{font:13px/1.5 Tahoma,Arial,sans-serif;color:#14263a;white-space:normal;padding:10px;background:#e8eef5}
+.cap13-panel fieldset{border:1px solid #879db6;padding:9px}.cap13-panel fieldset label{display:block;margin:4px 0}
+.cap13-panel label{cursor:pointer}.cap13-help{font-size:12px;background:#fff8df;border:1px solid #c8b580;padding:7px}
+.cap13-icon{display:inline-grid;width:35px;height:35px;place-items:center;float:left;margin:1px 9px 3px 0;background:#274f7b;color:#e5f1fc;border:2px solid #173b62;font-size:21px}
+.cap13-panel h2{font-size:17px;margin:4px 0 12px}.cap13-buttons{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;margin-top:8px;clear:both}
