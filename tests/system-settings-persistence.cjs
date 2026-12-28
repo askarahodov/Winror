@@ -15,3 +15,14 @@ assert.equal(ctx.commit22({paired:['Mouse','Headphones'],archives:[...initial.ar
 assert.equal(initial.archives.length,2);assert.equal(initial.paired.length,2);assert.equal(applied,2);assert.equal(writes.at(-1).key,'winrorSystem22');
 allowed=false;assert.equal(ctx.commit22({archives:[]}),false);assert.equal(initial.archives.length,2);assert.equal(applied,2);
 console.log('PASS: system settings commit only after successful storage; failed mutations preserve state and archive contents');
+
+const wallStart=source.indexOf('function validWall23('),wallEnd=source.indexOf('const oldApply23=',wallStart);
+assert(wallStart>=0&&wallEnd>wallStart);
+vm.runInContext(source.slice(wallStart,wallEnd),ctx);
+const image='data:image/jpeg;base64,YWJj',info={};
+assert.equal(ctx.setWall23(image,info),false);assert.equal(initial.wall,'blue');assert.equal(initial.customWall,undefined);
+allowed=true;assert.equal(ctx.setWall23('https://example.com/image.jpg',info),false);
+assert.equal(ctx.setWall23(image,info),true);assert.equal(initial.wall,'custom');assert.equal(initial.customWall,image);
+assert.equal(writes.at(-1).value.customWall,image);assert.equal(writes.at(-1).value.wall,'custom');
+allowed=false;assert.equal(ctx.setWall23('data:image/png;base64,YQ==',info),false);assert.equal(initial.customWall,image);
+console.log('PASS: custom wallpaper single-key commit, validation and failed-write rollback');
