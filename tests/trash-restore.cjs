@@ -1,0 +1,39 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
+const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+const start=html.indexOf('function unique(name,dir)'),end=html.indexOf('function launch(f)',start);
+assert(start>=0&&end>start,'Restore section missing');
+function fixture(files,write=true){
+  const ctx=vm.createContext({fs:files,roots:['C:','D:','Загрузки','Рабочий стол','Корзина'],saveFS:()=>write});
+  vm.runInContext(html.slice(start,end),ctx);
+  return ctx;
+}
+function test(origin,parents,expected,extra=[]){
+  const f={id:'file',name:'note.txt',dir:'Корзина',origin,text:'keep'};
+  const ctx=fixture([f,...parents,...extra]);
+  assert.equal(ctx.restoreTrash(f),true);
+  assert.equal(f.dir,expected);
+  assert.equal(f.text,'keep');
+  assert(!Object.hasOwn(f,'origin'));
+  return f;
+}
+test('D:',[],'D:');
+test('missing',[],'Загрузки');
+test('parent',[{id:'parent',folder:true,dir:'D:'}],'parent');
+test('parent',[{id:'parent',folder:true,dir:'Корзина'}],'Загрузки');
+test('parent',[{id:'parent',folder:false,dir:'D:'}],'Загрузки');
+test('parent',[{id:'parent',folder:true,dir:'ancestor'},{id:'ancestor',folder:true,dir:'D:'}],'parent');
+test('parent',[{id:'parent',folder:true,dir:'ancestor'},{id:'ancestor',folder:true,dir:'Корзина'}],'Загрузки');
+test('parent',[{id:'parent',folder:true,dir:'parent'}],'Загрузки');
+test('parent',[{id:'parent',folder:true,dir:'ancestor'},{id:'ancestor',folder:true,dir:'parent'}],'Загрузки');
+test('Корзина',[],'Загрузки');
+test(undefined,[],'Загрузки');
+assert.equal(test('D:',[],'D:',[{id:'other',dir:'D:',name:'note.txt'}]).name,'note.txt (2)');
+const f={id:'file',name:'note.txt',dir:'Корзина',origin:'D:',text:'keep'};
+const before=JSON.stringify(f);
+const ctx=fixture([f],false);
+assert.equal(ctx.restoreTrash(f),false);
+assert.equal(JSON.stringify(f),before);
+const live={id:'live',name:'live',dir:'C:'};
+assert.equal(fixture([live]).restoreTrash(live),false);
+console.log('PASS: trash restore validates parent chain, falls back, resolves collisions and rolls back failed save');
