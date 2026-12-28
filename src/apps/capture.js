@@ -30,7 +30,7 @@
   winError.querySelector('[data-ok]').onclick=()=>{winError.task?.remove();winError.remove()};
  }
  function allVideos(){return [...new Map([...stored,...temporary]).values()].sort((a,b)=>b.id-a.id)}
- function storageHint(){if(!w?.isConnected)return;const el=w.querySelector('[data-storage]');if(el)el.textContent=storageState==='ready'?'Записи сохраняются локально.':storageState==='loading'?'Подключение хранилища записей…':'Хранилище недоступно. Новые записи можно скачать до закрытия страницы.'}
+ function storageHint(){if(!w?.isConnected)return;const el=w.querySelector('[data-storage]');if(el)el.textContent=storageState==='ready'?'Записи сохраняются локально.':storageState==='loading'?'Подключение хранилища записей…':'Хранилище недоступно. Временную запись можно скачать до закрытия страницы. Перед новой записью скачайте и удалите её.'}
  function releasePlayer(){if(playUrl){URL.revokeObjectURL(playUrl);playUrl=null}}
  function render(){
   if(!w?.isConnected)return;const list=w.querySelector('[data-videos]');if(!list)return;list.replaceChildren();
@@ -42,7 +42,7 @@
    const add=(name,fn)=>{const b=document.createElement('button');b.textContent=name;b.onclick=fn;actions.append(b)};
    add('Смотреть',()=>{const player=w.querySelector('video');releasePlayer();playUrl=URL.createObjectURL(v.blob);player.src=playUrl;player.onerror=()=>status('Не удалось воспроизвести запись. Попробуйте скачать видео.');player.play().catch(()=>status('Нажмите кнопку воспроизведения в плеере.'))});
    add('Скачать',()=>{const a=document.createElement('a'),u=URL.createObjectURL(v.blob);a.href=u;a.download=v.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),30000)});
-   add('Удалить',()=>{if(!confirm('Удалить эту запись из WinCapture 98?'))return;if(!stored.has(v.id)){temporary.delete(v.id);render();return}try{if(!db)throw captureError('CAP-112','Хранилище недоступно. Удаление невозможно.');const tx=db.transaction('videos','readwrite');tx.objectStore('videos').delete(v.id);tx.oncomplete=()=>{stored.delete(v.id);temporary.delete(v.id);render();window.dispatchEvent(new Event('winror-video-change'))};tx.onerror=()=>status('CAP-112 — Не удалось удалить запись.');tx.onabort=tx.onerror}catch(e){status('CAP-112 — Не удалось удалить запись.')}});
+   add('Удалить',()=>{if(!confirm('Удалить эту запись из WinCapture 98?'))return;if(!stored.has(v.id)){temporary.delete(v.id);controls();render();return}try{if(!db)throw captureError('CAP-112','Хранилище недоступно. Удаление невозможно.');const tx=db.transaction('videos','readwrite');tx.objectStore('videos').delete(v.id);tx.oncomplete=()=>{stored.delete(v.id);temporary.delete(v.id);controls();render();window.dispatchEvent(new Event('winror-video-change'))};tx.onerror=()=>status('CAP-112 — Не удалось удалить запись.');tx.onabort=tx.onerror}catch(e){status('CAP-112 — Не удалось удалить запись.')}});
    row.append(actions);list.append(row);
   }
  }
@@ -57,16 +57,16 @@
   }catch(e){storageFailed()}
  }
  function saveVideo(v){
-  temporary.set(v.id,v);render();
+  temporary.set(v.id,v);controls();render();
   if(!db){status('Запись завершена. Видео доступно временно — скачайте его.');return}
   try{const tx=db.transaction('videos','readwrite');tx.objectStore('videos').put(v);
-   tx.oncomplete=()=>{stored.set(v.id,v);temporary.delete(v.id);render();window.dispatchEvent(new Event('winror-video-change'));if(!session&&!pending)status('Запись завершена и сохранена.');};
+   tx.oncomplete=()=>{stored.set(v.id,v);temporary.delete(v.id);controls();render();window.dispatchEvent(new Event('winror-video-change'));if(!session&&!pending)status('Запись завершена и сохранена.');};
    tx.onerror=()=>{if(!session&&!pending)status('CAP-109 — Не удалось сохранить запись. Скачайте видео из списка.');render()};tx.onabort=tx.onerror;
   }catch(e){if(!session&&!pending)status('CAP-109 — Не удалось сохранить запись. Скачайте видео из списка.');}
  }
  function controls(){
   if(!w?.isConnected)return;const r=session?.rec,active=!!session,stopping=active&&r.state==='inactive';
-  w.querySelector('[data-start]').disabled=pending||active;
+  w.querySelector('[data-start]').disabled=pending||active||temporary.size>0;
   w.querySelector('[data-pause]').disabled=!active||stopping;
   w.querySelector('[data-stop]').disabled=!active&&!pending||!!stopping;
   w.querySelector('[data-stop]').textContent=pending?'Отмена':'■ Стоп';
@@ -84,7 +84,7 @@
   try{return track.readyState==='live'&&track.getSettings().displaySurface==='browser'&&typeof track.getCaptureHandle==='function'&&track.getCaptureHandle()?.handle===identity}catch(e){return false}
  }
  function cleanup(s){
-  clearInterval(s.timer);s.track.onended=null;s.track.oncapturehandlechange=null;
+  clearInterval(s.timer);clearTimeout(s.stopTimer);s.track.onended=null;s.track.oncapturehandlechange=null;
   stopTracks(s.stream);clearHandle(s.token);if(session===s)session=null;
  }
  function discard(s,reason){
@@ -108,11 +108,11 @@
  function stop(){
   if(pending&&!session){const token=requestId++;pending=false;clearHandle(token);status('Запись отменена.');controls();return}
   const s=session;if(!s||!checkSource(s))return;
-  try{if(s.rec.state!=='inactive')s.rec.stop()}catch(e){discard(s,'CAP-110 — Не удалось остановить запись. Запись удалена.')}controls();
+  try{if(s.rec.state!=='inactive'){s.rec.stop();if(session===s)s.stopTimer=setTimeout(()=>discard(s,'CAP-110 — Завершение записи не подтверждено. Запись удалена.'),10000)}}catch(e){discard(s,'CAP-110 — Не удалось остановить запись. Запись удалена.')}controls();
  }
  function togglePause(){const s=session;if(!s||!checkSource(s))return;try{if(s.rec.state==='recording'){s.rec.pause();s.elapsed+=Date.now()-s.started}else if(s.rec.state==='paused'){s.rec.resume();s.started=Date.now()}tick(s)}catch(e){showError(e)}controls()}
  async function record(includeAudio){
-  if(session||pending)return;const token=++requestId;let stream=null;pending=true;status('Ожидание разрешения на запись вкладки Winror…');controls();
+  if(session||pending)return;if(temporary.size>0){status('CAP-122 — Сначала сохраните или удалите временную запись.');return}const token=++requestId;let stream=null;pending=true;status('Ожидание разрешения на запись вкладки Winror…');controls();
   try{
    if(!navigator.mediaDevices?.getDisplayMedia||!window.MediaRecorder)throw captureError('CAP-105','Запись вкладки недоступна в этом браузере.');
    if(handleOwner===-1||typeof navigator.mediaDevices.setCaptureHandleConfig!=='function'||typeof crypto?.randomUUID!=='function')throw captureError('CAP-121','Браузер не позволяет подтвердить выбранную вкладку. Запись отключена для защиты приватности.');
@@ -125,7 +125,7 @@
    const track=stream.getVideoTracks()[0];
    if(!track||!verified(track,identity))throw captureError('CAP-121','Не удалось подтвердить, что выбрана именно эта вкладка Winror. Запись не начата.');
    const rec=new MediaRecorder(stream);
-   const s={rec,stream,track,identity,token,chunks:[],bytes:0,timer:null,started:Date.now(),wallStarted:Date.now(),elapsed:0,hasAudio:stream.getAudioTracks().length>0,discarded:false,limited:false};session=s;
+   const s={rec,stream,track,identity,token,chunks:[],bytes:0,timer:null,stopTimer:null,started:Date.now(),wallStarted:Date.now(),elapsed:0,hasAudio:stream.getAudioTracks().length>0,discarded:false,limited:false};session=s;
    rec.ondataavailable=e=>{
     if(!checkSource(s)||!e.data.size)return;
     if(e.data.size>MAX_CAPTURE_BYTES-s.bytes){discard(s,'CAP-122 — Превышен лимит 128 МиБ. Запись удалена.');return}
@@ -170,6 +170,7 @@
  }
  function requestRecord(){
   if(session||pending)return;
+  if(temporary.size>0){status('CAP-122 — Сначала скачайте и удалите временную запись.');return}
   if(promptWin?.isConnected){promptWin.style.display='block';focusWin(promptWin);return}
   if(permission==='session'){record(audioAllowed);return}
   if(permission==='deny'){
