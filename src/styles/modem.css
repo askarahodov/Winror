@@ -1,0 +1,8 @@
+
+#modem98 .modem-led{display:inline-block;width:10px;height:10px;border-radius:50%;background:#777;margin-right:6px;box-shadow:0 0 4px #555}
+#modem98.connected .modem-led{background:#25b85a;box-shadow:0 0 9px #25b85a}
+#modem98 .modem-case{background:linear-gradient(145deg,#eee,#aaa);border:2px outset #fff;border-radius:8px;padding:12px;color:#222}
+#modem98 .modem-screen{background:#061a12;color:#7bff9a;border:3px inset #777;padding:12px;font:12px/1.5 monospace;min-height:112px;white-space:pre-wrap}
+#modem98 .modem-btn{margin:5px 5px 5px 0;min-width:110px}
+#modem98 .modem-progress{height:9px;background:#bbb;border:1px inset #777;margin:10px 0}
+#modem98 .modem-progress>i{display:block;width:0;height:100%;background:#29a65a;transition:width .5s}
