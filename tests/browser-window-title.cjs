@@ -61,7 +61,21 @@ async function main() {
   assert(session);
   console.log('Browser:',started.capabilities.browserName,started.capabilities.browserVersion);
   const cmd = (path, body) => request('POST','/session/'+session+path,body);
+  const startupState=()=>cmd('/execute/sync',{args:[],script:`
+    const status=document.getElementById('winror-startup-status');
+    return {hidden:status?.hidden===true,message:status?.textContent,manager:typeof win==='function',inert:document.getElementById('monitor')?.inert,remaining:document.querySelectorAll('script[type="application/x-winror"]').length,locks:!!navigator.locks};
+  `});
+  async function waitActive(){
+    let state;
+    for(let i=0;i<100;i++){
+      state=await startupState();
+      if(state.hidden&&state.manager&&!state.inert&&state.remaining===0)return;
+      await delay(100);
+    }
+    throw Error('Guarded startup did not complete: '+JSON.stringify(state));
+  }
   await cmd('/url',{url:pathToFileURL(resolve(__dirname,'..','index.html')).href});
+  await waitActive();
   const result = await cmd('/execute/sync',{args:[],script:`
     if (typeof win !== 'function') throw Error('Window manager unavailable');
     const title = 'Документ <b data-winror-smoke>текст</b> & "кавычки"';
@@ -141,6 +155,7 @@ async function main() {
     localStorage.setItem('winrorDownloads',JSON.stringify(downloads));
   `});
   await cmd('/refresh',{});
+  await waitActive();
   const recovery=await cmd('/execute/sync',{args:[],script:`
     window.fs98api.list('Корзина');
     return {files:JSON.parse(localStorage.getItem('winrorFS98v1')||'[]').filter(f=>f.id==='smoke-purge'||f.source==='smoke-purge.zip').length,downloads:JSON.parse(localStorage.getItem('winrorDownloads')||'[]').filter(a=>a[0]==='smoke-purge.zip').length};
@@ -167,6 +182,16 @@ async function main() {
     const name=arguments[0],done=arguments[arguments.length-1];
     navigator.locks.request(name,{ifAvailable:true},lock=>!!lock).then(done,e=>done({error:String(e)}));
   `});
+  let blocked;
+  for(let i=0;i<100;i++){
+    blocked=await startupState();
+    if(blocked.message?.includes('уже открыт'))break;
+    await delay(100);
+  }
+  assert(blocked.message?.includes('уже открыт'),JSON.stringify(blocked));
+  assert.equal(blocked.manager,false);
+  assert.equal(blocked.inert,true);
+  assert.equal(blocked.remaining,23);
   assert.equal(await probe(),false,'Second tab must not acquire held lock');
   await cmd('/window',{handle:first});
   await request('DELETE','/session/'+session+'/window');
@@ -174,7 +199,9 @@ async function main() {
   let handedOff=false;
   for(let i=0;i<40;i++){if(await probe()===true){handedOff=true;break}await delay(100)}
   assert(handedOff,'Lock must be released when owner tab closes');
-  console.log('PASS: file URL Web Locks exclusion and handoff after tab closure');
+  await cmd('/refresh',{});
+  await waitActive();
+  console.log('PASS: file URL runtime exclusion and activation after owner tab closure');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{
   if(session) { try { await request('DELETE','/session/'+session); } catch(e) { console.error(e);process.exitCode=1; } }
