@@ -66,3 +66,6 @@ History navigation exclusion passed in both browsers on f5b3c9b (PR run 52312333
 
 
 Crash recovery confirmed on 070b7f7: all four CI runs passed, Chrome and Firefox logs in 52312692268 explicitly report recovery after abrupt browser parent termination. History regression now records same-document marker and pageshow.persisted evidence; absence of BFCache is not counted as a BFCache pass. No power-loss guarantee.
+
+
+Persistence lifecycle evidence on 5f4d065: all four CI runs passed (52317216535, 52317216405, 52317224005, 52317223894). Chrome and Firefox confirmed real localStorage refusal and IndexedDB rollback after synthetic persisted pagehide, plus reload, tab handoff, graceful restart and abrupt parent termination. Static scan of manifest JS sources found direct localStorage mutations and readwrite transaction creation only in storage.js; capture/video upgrade handlers invoke the guard. This scan is not proof against aliases or computed calls. Actual BFCache restoration remains unobserved; synthetic lifecycle tests are not equivalent. Already committed transactions cannot be rolled back.
