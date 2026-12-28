@@ -1,0 +1,75 @@
+
+/* WINROR 1.9 — STABILITY TEST 6. Shell geometry is intentionally scoped. */
+:root { --wr-bar:40px; --wr-ink:#172a42; --wr-frame:#315c89; --wr-muted:#d8e6f4; }
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#102e58}
+body{position:fixed;inset:0;border:0;transform:none;font-family:Tahoma,Arial,sans-serif}
+#monitor{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;overflow:hidden;isolation:isolate;background-color:#183c73;background-position:center;background-size:cover}
+#monitor .crt{position:absolute;inset:0;pointer-events:none;opacity:.28;box-shadow:inset 0 0 42px 10px #00132e66;border-radius:0}
+#desk{position:absolute;inset:0 0 var(--wr-bar) 0;display:block!important;width:auto!important;height:auto!important;padding:0!important;overflow:auto;scrollbar-width:thin;scrollbar-color:#9bbddd #17395c;touch-action:pan-y;z-index:1}
+#desk .ico{position:absolute;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;width:var(--wr-icon-w,104px)!important;height:var(--wr-icon-h,78px);min-height:0!important;padding:4px 3px!important;overflow:hidden;text-align:center;line-height:1.2;font-size:12px;overflow-wrap:anywhere;border:1px solid transparent;border-radius:5px;color:white;text-shadow:0 1px 3px #001c3a,1px 1px #001c3a;user-select:none;touch-action:none}
+#desk .ico b{flex:0 0 40px;height:40px;margin-bottom:3px;display:grid;place-items:center;font-size:33px;width:100%}
+#desk .ico b svg{width:38px;height:38px;filter:drop-shadow(1px 2px 2px #001a41aa)}
+#desk .ico:hover,#desk .ico.selected19{background:#a4d5ff38;border:1px solid #d5ecffbb}
+#desk .ico.dragging{z-index:50;cursor:grabbing;opacity:.86;background:#487fbd99;border:1px dashed #fff}
+#deskBrand19{bottom:calc(var(--wr-bar) + 18px);right:24px;z-index:0;color:#e0f0ff;opacity:.85;text-shadow:1px 2px #102f5d}
+#deskBrand19 strong{font-size:30px;font-weight:600;letter-spacing:-.7px}
+#monitor .bar{position:absolute;inset:auto 0 0 0;height:var(--wr-bar);min-height:var(--wr-bar);padding:4px 5px;gap:6px;z-index:9000;background:linear-gradient(#2c5e95,#1b3f69);border-top:1px solid #b1cee9;box-shadow:0 -1px 5px #112c54a0;color:white;overflow:hidden}
+#monitor .bar>button{flex:none;white-space:nowrap;max-width:128px;overflow:hidden;text-overflow:ellipsis}
+#monitor .bar>button:first-child{min-width:88px;height:30px;border:1px solid #bfd8f1;background:linear-gradient(#e9f4ff,#a9c7e4);border-radius:4px;color:#153e69;text-align:center;text-shadow:none}
+#monitor .bar #tasks{display:flex;min-width:0;flex:1;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+#monitor .bar .task,#monitor .bar>button:not(:first-child){height:29px;border:1px solid #6e9dc9;border-radius:3px;background:linear-gradient(#4378aa,#2c5687);color:white;box-shadow:none;padding:4px 8px}
+#monitor .bar .task{flex:0 0 auto;max-width:175px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#monitor .bar .task.active{background:#dcecff;color:#173c65;font-weight:bold;border:1px solid #e8f4ff}
+#monitor .bar .clock{flex:none;margin-left:0;background:#163858;color:#e6f2ff;border:1px solid #719dc7;border-radius:3px;padding:5px 8px}
+#menu{position:absolute;left:5px;bottom:calc(var(--wr-bar) + 2px);width:min(415px,calc(100% - 10px));max-height:calc(100% - var(--wr-bar) - 8px);min-width:0;overflow:auto;padding:0;z-index:9100;border:1px solid #32639c;border-radius:5px;background:#e8f1fa;box-shadow:0 9px 28px #031b427a}
+#menu .starthead,#menu .startfoot{background:linear-gradient(100deg,#153f72,#397fb4);border-radius:0;color:white}
+#menu .starthead{position:sticky;top:0;z-index:1;padding:9px 12px;font-size:17px}
+#menu .starthead img{width:40px;height:40px;}
+#menu .startcols{background:#f7fbff;border-top:0}
+#menu .startright{background:#e3edf8;border-left:1px solid #c1d3e6}
+#menu .startcols button,#menu .wr-apps button{min-height:33px;padding:5px 8px;color:#173a61;background:transparent;border:1px solid transparent;border-radius:3px;text-align:left;overflow-wrap:anywhere}
+#menu .startcols button:hover,#menu .wr-apps button:hover{background:#d0e6fb;color:#113e6d;border-color:#94badf}
+#menu .wr-apps{padding:7px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;background:#eef5fc;border-top:1px solid #c2d6e8}
+#menu .wr-apps .startlabel{grid-column:1/-1;color:#4b6583;font-size:11px}
+#menu .wr-apps button{white-space:normal;width:100%;min-width:0}
+#menu .startfoot{position:sticky;bottom:0;z-index:1;}
+#monitor .win{position:absolute;display:block;box-sizing:border-box;width:min(640px,calc(100% - 14px));max-width:calc(100% - 14px);max-height:calc(100% - var(--wr-bar) - 8px);border:1px solid #315b8b;border-radius:5px;background:#d3e1ef;box-shadow:0 8px 26px #001a425c;padding:4px;overflow:hidden;transform:none}
+#monitor .win .title{display:flex;justify-content:space-between;align-items:center;gap:7px;min-height:30px;max-height:44px;background:linear-gradient(100deg,#204d86,#427eae);color:white;padding:5px 6px;border-radius:3px;font: bold 13px Tahoma,Arial,sans-serif;text-shadow:0 1px #183960;touch-action:none;user-select:none}
+#monitor .win .title>span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#monitor .win .title>div{display:flex;gap:3px;flex-shrink:0;}
+#monitor .win .title button{min-width:23px;height:21px;padding:0 4px;color:#163958;background:linear-gradient(#f7fbff,#bbd3eb);border:1px solid #b1cee8;border-radius:2px;box-shadow:none;font-size:13px;font-weight:bold;}
+#monitor .win .title button:last-child{background:linear-gradient(#c65c53,#a23933);color:white;border-color:#e1aaa5}
+#monitor .win .title button:hover{filter:brightness(1.13)}
+#monitor .win .content{box-sizing:border-box;margin:4px 0 0;padding:12px;min-height:0;max-height:calc(100dvh - var(--wr-bar) - 60px);overflow:auto;border:1px solid #9db8d3;border-radius:2px;background:#f7faff;color:var(--wr-ink);scrollbar-color:#91b3d3 #e7eff8;font:14px/1.45 Tahoma,Arial,sans-serif!important}
+#monitor .win .content button:not([style*="background"]){padding:6px 9px;min-height:27px;border:1px solid #8aacca;border-radius:3px;background:linear-gradient(#fff,#dceaf7);color:#163d67;box-shadow:none;font-size:13px!important}
+#monitor .win .content button:not([style*="background"]):hover{background:#d0e5fa;border-color:#417cb2;color:#123963}
+#monitor .win .content button:disabled{opacity:.55;cursor:not-allowed}
+#monitor .win .content input,#monitor .win .content textarea,#monitor .win .content select{max-width:100%;border:1px solid #9ab4d1;border-radius:2px;padding:6px;font-size:14px!important}
+#monitor .win .content h2,#monitor .win .content h3{color:#134679;border-color:#c3d6e7}
+#monitor .win .content img,#monitor .win .content video,#monitor .win .content canvas{max-width:100%}
+#monitor .win.maximized{position:absolute;inset:0 0 var(--wr-bar) 0!important;width:100%!important;height:calc(100% - var(--wr-bar))!important;max-width:none!important;max-height:none!important;border-radius:0!important;transform:none!important}
+#monitor .win.maximized .content{height:calc(100% - 35px);max-height:calc(100% - 35px);}
+#ctx10{max-width:calc(100% - 12px);max-height:calc(100% - var(--wr-bar) - 8px);overflow:auto;background:#eaf3fb;border:1px solid #628fb8;border-radius:3px;box-shadow:0 5px 16px #001b4250}
+#ctx10[hidden]{display:none!important}
+#ctx10 button{background:transparent;color:#163e64;border:1px solid transparent;}
+#ctx10 button:hover{background:#346ba3;color:#fff}
+#monitor .cmd98,#monitor .cmd98 pre,#monitor .cmd98 input,#monitor .cmd98 form span{font-family:Consolas,'Courier New',monospace!important;color:#d4edff!important;background:#0b1c2d!important;font-size:13px!important}
+#monitor .cmd98 input{border:0!important;min-width:0;outline-color:#a1d9ff}
+#monitor .wintube98{background:#e7f0f9;color:#142e47;border:1px solid #bdd0e3;padding:10px;white-space:normal}
+#monitor .wintube98 .wt-head{background:#244a76;color:white;border:1px solid #4f80ac;flex-wrap:wrap;font-size:12px}
+#monitor .wintube98 .wt-logo{color:white;flex:none;font-size:20px}
+#monitor .wintube98 .wt-tabs{flex-wrap:wrap;}
+#monitor .wintube98 .wt-card{background:white;border:1px solid #b4cbe0;border-radius:3px}
+#monitor .wintube98 .wt-screen{overflow:hidden;border:1px solid #39678d;border-radius:3px}
+#monitor .wintube98 .wt-note{background:#fff7d9;border:1px solid #ccb879;color:#4b411e}
+#gate{position:absolute;inset:0;background:#0a1e35;color:#e1efff;overflow:auto;padding:20px}
+#gate section{max-width:480px;padding:22px;border:1px solid #537da9;background:#102d4d}
+#gate button{background:#d8e9f8;color:#183252;border:1px solid #9cbbd8;border-radius:3px}
+#post{position:absolute;inset:0;overflow:auto;padding-bottom:60px}
+#post button{position:sticky;bottom:0;float:right;right:0;margin-top:8px;z-index:1}
+#bootSplash19{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 30%,#477ca9,#122f5c 70%);}
+#bootSplash19 .logo19{display:grid;grid-template-columns:repeat(3,30px);gap:7px;transform:skewX(-13deg);}
+#bootSplash19 .logo19 i{height:42px;background:#a6d9fc!important;box-shadow:none}
+#bootSplash19 .logo19 i:last-child{display:none}
+@media (max-width:600px){:root{--wr-bar:38px}#deskBrand19{right:12px;bottom:calc(var(--wr-bar) + 8px);opacity:.5}#deskBrand19 strong{font-size:18px}#monitor .bar{gap:3px;padding:3px}#monitor .bar>button:first-child{min-width:62px}#monitor .bar>button:not(:first-child){max-width:84px;font-size:11px;padding:4px}#monitor .bar .clock{padding:4px}#monitor .bar .task{max-width:105px}#monitor .win .content{padding:8px}.ex98{grid-template-columns:1fr!important}.ex98side{display:none!important}.ex98tiles{grid-template-columns:repeat(auto-fit,minmax(78px,1fr))!important}#monitor .wintube98 .wt-tabs{gap:1px}#menu .wr-apps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
