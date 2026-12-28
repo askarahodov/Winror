@@ -1,0 +1,12 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const source=fs.readFileSync(require('node:path').join(__dirname,'../src/apps/filesystem.js'),'utf8');
+const files=[];let allowed=false,writes=0;
+const ctx=vm.createContext({fs:files,uid:()=>String(files.length),saveFS:()=>{writes++;return allowed}});
+vm.runInContext(source.slice(source.indexOf('function add('),source.indexOf('function unique(')),ctx);
+assert.equal(ctx.add('folder','D:',null,0,{folder:true}),null);assert.equal(files.length,0);
+allowed=true;const f=ctx.add('note','D:',null,1,{text:'old'});assert.equal(writes,2);assert.equal(files.length,1);
+allowed=false;assert.equal(ctx.writeText(f,'draft'),false);assert.equal(f.text,'old');
+allowed=true;assert.equal(ctx.writeText(f,'draft'),true);assert.equal(f.text,'draft');
+f.dir='Корзина';assert.equal(ctx.writeText(f,'bad'),false);assert.equal(f.text,'draft');
+console.log('PASS: virtual file creation and document write rollback');
