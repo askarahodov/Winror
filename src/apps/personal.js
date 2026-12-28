@@ -3,7 +3,7 @@
  const {letters,diaries,archives}=window.winrorPersonal17Data;
  const key='winrorPersonal17';let progress={read:[],unlocked:[],extracted:{}};
  try{const parsed=JSON.parse(localStorage.getItem(key)||'{}');if(Array.isArray(parsed.read))progress.read=parsed.read;if(Array.isArray(parsed.unlocked))progress.unlocked=parsed.unlocked;if(parsed.extracted&&typeof parsed.extracted==='object')progress.extracted=parsed.extracted}catch(e){}
- const saveProgress=()=>{try{localStorage.setItem(key,JSON.stringify(progress))}catch(e){}};
+ const saveProgress=()=>{try{localStorage.setItem(key,JSON.stringify(progress));return true}catch(e){return false}};
  const hasRead=id=>progress.read.includes(id);
  function read(id){if(!hasRead(id)){progress.read.push(id);saveProgress()}}
  function el(tag,txt='',cls=''){let e=document.createElement(tag);if(txt)e.textContent=txt;if(cls)e.className=cls;return e}
@@ -27,7 +27,8 @@
  function isUnlocked(a){return !a.pass||progress.unlocked.includes(a.name)}
  function showArchives(){const p=screen('Архивы',open);heading(p,'Архивы ZIP-10','Защищённые архивы открываются по подсказкам из писем.');searchList(p,archives,(list,a)=>row(list,'▣',a.name,a.date+' · '+a.files.length+' файла'+(a.pass?' · '+(isUnlocked(a)?'разблокирован':'пароль'):' · без пароля'),()=>showArchive(a)),a=>a.name+' '+a.date+' '+(a.pass?'защищённый':'открытый'));return p}
  function extractedFolder(a){const api=window.fs98api,id=progress.extracted[a.name];return api?.findArchive(a.name,id)}
- function extract(a){const api=window.fs98api;if(!api||!isUnlocked(a))return null;const existing=extractedFolder(a);if(existing){if(progress.extracted[a.name]!==existing.id){progress.extracted[a.name]=existing.id;saveProgress()}return existing;}const folder=api.extractBatch(a.name.replace(/\.(ZIP|ARC)$/i,''),'D:',a.files,a.name);if(!folder)throw Error('Archive extraction failed');progress.extracted[a.name]=folder.id;saveProgress();return folder}
+ function rememberExtraction(a,folder){const had=Object.hasOwn(progress.extracted,a.name),old=progress.extracted[a.name];progress.extracted[a.name]=folder.id;if(!saveProgress()){if(had)progress.extracted[a.name]=old;else delete progress.extracted[a.name]}}
+ function extract(a){const api=window.fs98api;if(!api||!isUnlocked(a))return null;const existing=extractedFolder(a);if(existing){if(progress.extracted[a.name]!==existing.id){rememberExtraction(a,existing)}return existing;}const folder=api.extractBatch(a.name.replace(/\.(ZIP|ARC)$/i,''),'D:',a.files,a.name);if(!folder)throw Error('Archive extraction failed');rememberExtraction(a,folder);return folder}
  function showArchive(a){const p=screen('Архивы\\'+a.name,showArchives);heading(p,a.name,'ZIP-10 / '+a.date+' · '+a.files.length+' файла');
   if(!isUnlocked(a)){p.append(el('p','Архив защищён паролем.'));let input=el('input');input.type='password';input.maxLength=32;input.placeholder='Пароль';input.setAttribute('aria-label','Пароль архива');p.append(input);let status=el('p','','pers17-error');const submit=()=>{if(input.value.trim().toUpperCase()===a.pass){if(!progress.unlocked.includes(a.name))progress.unlocked.push(a.name);saveProgress();showArchive(a)}else status.textContent='Пароль неверный. Архив не открыт.'};button(p,'Открыть архив',submit);input.onkeydown=e=>{if(e.key==='Enter')submit()};p.append(status,el('p','Подсказка: '+a.hint,'pers17-description'));return p}
   const list=el('div','','pers17-list');p.append(list);for(const f of a.files)row(list,'▤',f[0],'Документ внутри архива',()=>showArchiveFile(a,f),!hasRead(a.name+'/'+f[0]));

@@ -15,15 +15,21 @@ const exe = chrome ? 'chromedriver' : 'geckodriver';
 const dir = process.env[chrome ? 'CHROMEWEBDRIVER' : 'GECKOWEBDRIVER'];
 const driver = dir && existsSync(join(dir, exe)) ? join(dir, exe) : exe;
 let child, session, base;
+// Session creation starts an entire browser; keep all subsequent commands bounded separately.
 async function request(method, path, body) {
-  const response = await fetch(base + path, {
-    method, headers: {'Content-Type':'application/json'},
-    body: body === undefined ? undefined : JSON.stringify(body),
-    signal: AbortSignal.timeout(path==='/session'?120000:30000)
-  });
-  const result = await response.json();
-  if (!response.ok || result.value?.error) throw Error(JSON.stringify(result.value));
-  return result.value;
+  const timeoutMs = method === 'POST' && path === '/session' ? 120000 : path === '/status' ? 2000 : 30000;
+  try {
+    const response = await fetch(base + path, {
+      method, headers: {'Content-Type':'application/json'},
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(timeoutMs)
+    });
+    const result = await response.json();
+    if (!response.ok || result.value?.error) throw Error(JSON.stringify(result.value));
+    return result.value;
+  } catch (error) {
+    throw new Error('WebDriver ' + browser + ' ' + method + ' ' + path + ' failed (deadline ' + timeoutMs + ' ms): ' + error.message, {cause:error});
+  }
 }
 async function main() {
   const socket = net.createServer();
@@ -49,6 +55,7 @@ async function main() {
   const options = chrome
     ? {'goog:chromeOptions':{args:['--headless=new','--disable-dev-shm-usage','--disable-background-networking','--no-first-run','--proxy-server=http://127.0.0.1:9']}}
     : {'moz:firefoxOptions':{args:['-headless'],prefs:{'network.proxy.type':1,'network.proxy.http':'127.0.0.1','network.proxy.http_port':9,'network.proxy.ssl':'127.0.0.1','network.proxy.ssl_port':9}}};
+  console.log('Starting WebDriver session:',browser);
   const started = await request('POST','/session',{capabilities:{alwaysMatch:{browserName:browser,...options}}});
   session = started.sessionId;
   assert(session);
