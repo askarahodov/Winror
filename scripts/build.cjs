@@ -26,9 +26,17 @@ for(const [position,entry] of manifest.entries()){
   assert(!indices.has(entry.index),'Duplicate block index');
   assert.equal(entry.index,position,'Missing extracted block or out-of-order manifest');
   assert(typeof entry.path==='string'&&/^src\/(core|styles|story|apps)\/[a-z0-9-]+\.(css|js)$/.test(entry.path),'Invalid module path');
-  assert(!paths.has(entry.path),'Duplicate module path');
+  const parts=entry.parts===undefined?[entry.path]:entry.parts;
+  assert(Array.isArray(parts)&&parts.length>0&&parts[0]===entry.path,'Invalid module parts');
+  if(entry.parts!==undefined)assert(entry.path.endsWith('.js'),'Only scripts may have parts');
+  for(const part of parts){
+    assert(typeof part==='string'&&/^src\/(core|styles|story|apps)\/[a-z0-9-]+\.(css|js)$/.test(part),'Invalid module path');
+    assert(part.endsWith(entry.path.slice(entry.path.lastIndexOf('.'))),'Invalid part kind');
+    assert(!paths.has(part),'Duplicate module path');
+    paths.add(part);
+  }
   assert(typeof entry.open==='string'&&typeof entry.close==='string','Invalid wrapper');
-  indices.add(entry.index);paths.add(entry.path);
+  indices.add(entry.index);
 }
 const extensions={'audio/mpeg':'mp3','image/jpeg':'jpg','image/png':'png'};
 for(const entry of assets){
@@ -57,7 +65,7 @@ const output=template.replace(/<(script|style)\b([^>]*)>([\s\S]*?)<\/\1>/gi,(who
   assert.equal(close,entry.close,'Closing tag drift: '+entry.path);
   assert.equal(body,'@@WINROR_BLOCK_'+position+'@@','Unexpected template block marker');
   assert(entry.path.endsWith(kind.toLowerCase()==='script'?'.js':'.css'),'Wrong module kind');
-  let source=readText(entry.path);
+  let source=(entry.parts===undefined?[entry.path]:entry.parts).map(readText).join('');
   source=source.replace(/@@WINROR_ASSET_([a-z0-9-]+)@@/g,(_marker,id)=>{
     const asset=assetIds.get(id);
     assert(asset,'Unknown asset marker: '+id);
