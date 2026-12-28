@@ -17,9 +17,9 @@ function test(origin,parents,expected,extra=[]){
   assert(!Object.hasOwn(f,'origin'));
   return f;
 }
-test('D:',[],'D:');
-test('missing',[],'Загрузки');
-test('parent',[{id:'parent',folder:true,dir:'D:'}],'parent');
+assert.equal(test('D:',[],'D:').name,'note.txt');
+assert.equal(test('missing',[],'Загрузки').name,'note.txt');
+assert.equal(test('parent',[{id:'parent',folder:true,dir:'D:'}],'parent').name,'note.txt');
 test('parent',[{id:'parent',folder:true,dir:'Корзина'}],'Загрузки');
 test('parent',[{id:'parent',folder:false,dir:'D:'}],'Загрузки');
 test('parent',[{id:'parent',folder:true,dir:'ancestor'},{id:'ancestor',folder:true,dir:'D:'}],'parent');
@@ -29,6 +29,7 @@ test('parent',[{id:'parent',folder:true,dir:'ancestor'},{id:'ancestor',folder:tr
 test('Корзина',[],'Загрузки');
 test(undefined,[],'Загрузки');
 assert.equal(test('D:',[],'D:',[{id:'other',dir:'D:',name:'note.txt'}]).name,'note.txt (2)');
+assert.equal(test('D:',[],'D:',[{id:'a',dir:'D:',name:'note.txt'},{id:'b',dir:'D:',name:'note.txt (2)'}]).name,'note.txt (3)');
 const f={id:'file',name:'note.txt',dir:'Корзина',origin:'D:',text:'keep'};
 const before={...f};
 const ctx=fixture([f],false);
