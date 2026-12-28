@@ -1,3 +1,17 @@
+// Explicit persistence facade; reads remain on the native Storage object.
+const winrorPersistentStorage=new Proxy(Object.create(null),{
+  get(_target,key){
+    if(key==='setItem'||key==='removeItem')return (...args)=>{
+      if(typeof window!=='undefined'&&typeof window.winrorCanPersist==='function'&&!window.winrorCanPersist())throw Error('Runtime persistence suspended');
+      return localStorage[key](...args);
+    };
+    throw Error('Unsupported persistence operation');
+  },
+  set(_target,key,value){
+    if(typeof window!=='undefined'&&typeof window.winrorCanPersist==='function'&&!window.winrorCanPersist())throw Error('Runtime persistence suspended');
+    localStorage.setItem(key,value);return true;
+  }
+});
 function load21(k,d){
   try{
     const raw=localStorage.getItem(k);
