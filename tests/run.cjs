@@ -5,3 +5,5 @@ for (const suite of ['source', 'icons', 'personal', 'search', 'story', 'window-t
 }
 
 execFileSync(process.execPath,[path.join(__dirname,'../scripts/check-docs.cjs')],{stdio:'inherit'});
+
+execFileSync(process.execPath,[path.join(__dirname,'docs.cjs')],{stdio:'inherit'});
