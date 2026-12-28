@@ -76,5 +76,6 @@
  // Keep autoplay graceful: browsers may suspend the existing audio context until the first action.
  document.addEventListener('pointerdown',()=>{if(sound&&ac?.state==='suspended')ac.resume().catch(()=>{})},{once:true});
  function autoBoot(){gate.style.display='none';boot(true)}
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',autoBoot,{once:true});else autoBoot();
+ if(typeof window.winrorDeferStartup==='function')window.winrorDeferStartup(autoBoot);
+ else if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',autoBoot,{once:true});else autoBoot();
 })();
