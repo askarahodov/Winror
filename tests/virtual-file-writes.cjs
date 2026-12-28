@@ -10,3 +10,21 @@ allowed=false;assert.equal(ctx.writeText(f,'draft'),false);assert.equal(f.text,'
 allowed=true;assert.equal(ctx.writeText(f,'draft'),true);assert.equal(f.text,'draft');
 f.dir='Корзина';assert.equal(ctx.writeText(f,'bad'),false);assert.equal(f.text,'draft');
 console.log('PASS: virtual file creation and document write rollback');
+
+const c=vm.createContext({fs:[{id:'a',name:'note',dir:'D:',text:'keep'}],roots:['C:','D:','Загрузки','Рабочий стол','Корзина'],key:'fs',clip:{id:'a',move:true},uid:()=> 'copy',store21:()=>allowed});
+vm.runInContext(source.slice(source.indexOf('function unique('),source.indexOf('function launch(')),c);
+const original=c.fs[0];allowed=false;
+assert.equal(c.renameFile(original,'new'),false);assert.equal(original.name,'note');
+assert.equal(c.pasteFile('C:'),false);assert.equal(original.dir,'D:');assert.equal(c.clip.id,'a');
+c.clip.move=false;assert.equal(c.pasteFile('C:'),false);assert.equal(c.fs.length,1);
+assert.equal(c.trashFile(original),false);assert.equal(original.dir,'D:');
+allowed=true;assert.equal(c.renameFile(original,' note '),true);assert.equal(original.name,'note');
+c.clip.move=true;assert.equal(c.pasteFile('C:'),true);assert.equal(c.clip,null);assert.equal(original.dir,'C:');
+c.clip={id:'a',move:false};assert.equal(c.pasteFile('C:'),true);assert.equal(c.fs[1].name,'note (2)');
+assert.equal(c.trashFile(original),true);allowed=false;
+assert.equal(c.restoreFile(original),false);assert.equal(original.dir,'Корзина');
+assert.equal(c.purgeFile(original),false);assert.equal(c.fs.length,2);
+allowed=true;assert.equal(c.restoreFile(original),true);assert.equal(original.name,'note');
+assert.equal(c.trashFile(original),true);original.source='download';assert.equal(c.purgeFile(original),false);
+delete original.source;assert.equal(c.purgeFile(original),true);assert.equal(c.fs.length,1);
+console.log('PASS: move, copy, rename, trash, restore and purge failure handling');
