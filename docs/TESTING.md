@@ -48,3 +48,6 @@ WebDriver: тайм-аут создания сессии 120 секунд, пр�
 ### Startup lock controller candidate
 
 `node tests/startup-lock.cjs` exercises unsupported/denied/busy lock requests, activation order, activation failure, throwing notification and resolved/rejected hold callbacks. Mock lock callbacks must remain pending after activation. These tests do not establish browser lifecycle safety or actual runtime exclusion. The controller is not yet included in index.html. Browser acceptance must cover blocked second runtime, fresh state after handoff, BFCache and process restart.
+
+
+`node tests/startup-dom.cjs` checks the candidate ordered classic-script adapter with mock DOM nodes: count/order validation before activation, ID preservation, completion marker cleanup and stopping on incomplete execution. Real DOM execution, CSP behavior, deferred readiness hooks, BFCache and browser process recovery remain unverified. Neither startup adapter is wired into the production assembler yet.
