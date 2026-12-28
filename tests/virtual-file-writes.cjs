@@ -11,7 +11,7 @@ allowed=true;assert.equal(ctx.writeText(f,'draft'),true);assert.equal(f.text,'dr
 f.dir='Корзина';assert.equal(ctx.writeText(f,'bad'),false);assert.equal(f.text,'draft');
 console.log('PASS: virtual file creation and document write rollback');
 
-const c=vm.createContext({fs:[{id:'a',name:'note',dir:'D:',text:'keep'}],roots:['C:','D:','Загрузки','Рабочий стол','Корзина'],key:'fs',clip:{id:'a',move:true},uid:()=> 'copy',refresh:()=>{},store21:()=>allowed});
+const c=vm.createContext({fs:[{id:'a',name:'note',dir:'D:',text:'keep'}],roots:['C:','D:','Загрузки','Рабочий стол','Корзина'],key:'fs',clip:{id:'a',move:true},uid:()=> 'copy',refresh:()=>{},dl20:[],store21:()=>allowed});
 vm.runInContext(source.slice(source.indexOf('function unique('),source.indexOf('function launch(')),c);
 const original=c.fs[0];allowed=false;
 assert.equal(c.renameFile(original,'new'),false);assert.equal(original.name,'note');
@@ -25,10 +25,15 @@ assert.equal(c.trashFile(original),true);allowed=false;
 assert.equal(c.restoreFile(original),false);assert.equal(original.dir,'Корзина');
 assert.equal(c.purgeFile(original),false);assert.equal(c.fs.length,2);
 allowed=true;assert.equal(c.restoreFile(original),true);assert.equal(original.name,'note');
-assert.equal(c.trashFile(original),true);original.source='download';assert.equal(c.purgeFile(original),false);
-delete original.source;assert.equal(c.purgeFile(original),true);assert.equal(c.fs.length,1);
+assert.equal(c.trashFile(original),true);original.source='download';c.dl20=[['download','game','x'],['other','game','y']];
+let phase=0,failAt=1;c.store21=()=>++phase!==failAt;
+assert.equal(c.purgeFile(original),false);assert.equal(original.purgePending,undefined);assert.equal(c.dl20.length,2);
+phase=0;failAt=2;assert.equal(c.purgeFile(original),false);assert.equal(original.purgePending,true);assert.equal(c.dl20.length,2);assert.equal(c.restoreFile(original),false);
+phase=0;failAt=2;assert.equal(c.finishPurge(original),false);assert.equal(c.dl20.length,1);assert.equal(c.fs.length,2);
+phase=0;failAt=0;assert.equal(c.finishPurge(original),true);assert.equal(c.fs.length,1);assert.equal(c.dl20[0][0],'other');
+c.store21=()=>allowed;
 console.log('PASS: move, copy, rename, trash, restore and purge failure handling');
 
 allowed=false;assert.equal(c.extractBatch('archive','D:',[['a','one'],['b','two']]),null);assert.equal(c.fs.length,1);
-allowed=true;assert.equal(c.extractBatch('archive','missing',[]),null);let seq=0;c.uid=()=> 'batch-'+(++seq);const folder=c.extractBatch('archive','D:',[['a','one'],['a','two']]);assert.equal(c.fs.length,4);assert.equal(c.fs.filter(f=>f.dir===folder.id).length,2);assert.equal(c.fs.at(-1).name,'a (2)');
+allowed=true;assert.equal(c.extractBatch('archive','missing',[]),null);let seq=0;c.uid=()=> 'batch-'+(++seq);const folder=c.extractBatch('archive','D:',[['a','one'],['a','two']],'archive.zip');assert.equal(folder.archiveId,'archive.zip');assert.equal(c.fs.length,4);assert.equal(c.fs.filter(f=>f.dir===folder.id).length,2);assert.equal(c.fs.at(-1).name,'a (2)');
 console.log('PASS: atomic archive extraction and invalid directory rejection');
