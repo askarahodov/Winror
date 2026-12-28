@@ -95,12 +95,47 @@ openFile=function(id){if(id==='browser')return browser20();if(id==='downloads20'
 
 const people21=[['Рома','#995a32','#327b44','Привет! В субботу сыграем в змейку?'],['Андрей','#292d35','#a54c38','Нашёл старый диск с играми. Помнишь его?'],['Максим','#63432a','#655398','Проверил резервную копию. Журнал остался в архиве.'],['Лена','#b77942','#a84470','Привет! Отчёт готов, завтра обсудим.'],['PixelFox','#d16a28','#384d58','Кто-нибудь побил мой рекорд в сапёре?'],['RSD','#47352b','#315ba3','']];
 function avatar21(i){let p=people21[i];return `<svg width="36" height="36" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect width="16" height="16" fill="#b7d1df"/><path d="M3 16V13H5V12H11V13H13V16Z" fill="${p[2]}"/><path d="M4 3H12V10H10V12H6V10H4Z" fill="#edbc91"/><path d="M3 3H4V1H11V2H13V6H11V4H6V5H3Z" fill="${p[1]}"/><path d="M5 6H7V8H5ZM9 6H11V8H9Z" fill="#29252b"/><rect x="7" y="10" width="3" height="1" fill="#985a49"/></svg>`}
-function load21(k,d){try{const v=JSON.parse(localStorage.getItem(k));if(Array.isArray(d))return Array.isArray(v)?v:d;if(d&&typeof d==='object')return v&&typeof v==='object'&&!Array.isArray(v)?{...d,...v}:d;return v??d}catch(e){return d}}function store21(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function load21(k,d){
+  try{
+    const raw=localStorage.getItem(k);
+    if(raw===null)return d;
+    const v=JSON.parse(raw);
+    if(Array.isArray(d)){if(!Array.isArray(v))throw Error('Invalid stored array');return v}
+    if(d&&typeof d==='object'){if(!v||typeof v!=='object'||Array.isArray(v))throw Error('Invalid stored object');return {...d,...v}}
+    return v??d;
+  }catch(e){storageReadFailures21.add(k);updateStorageWarning21();return d}
+}
+const storageReadFailures21=new Set(),storageWriteFailures21=new Set();
+function updateStorageWarning21(){
+  try{
+    const failed=storageReadFailures21.size>0||storageWriteFailures21.size>0;
+    let notice=document.getElementById('winror-storage-warning21');
+    if(!notice&&failed){
+      notice=document.createElement('div');notice.id='winror-storage-warning21';notice.setAttribute('role','alert');
+      notice.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:2147483647;max-width:90%;box-sizing:border-box;padding:8px 12px;border:2px solid #806000;background:#fff2b0;color:#292000;font:14px sans-serif;pointer-events:none';
+      document.body.append(notice);
+    }
+    if(notice){
+      const message='Ошибка локального хранилища. Некоторые данные не сохранены или недоступны. Скопируйте важные изменения перед закрытием Winror.';
+      if(notice.textContent!==message)notice.textContent=message;
+      notice.hidden=!failed;notice.style.display=failed?'block':'none';
+    }
+  }catch(e){console.warn('Winror: не удалось отобразить предупреждение о хранилище')}
+}
+function store21(k,v){
+  if(storageReadFailures21.has(k)){updateStorageWarning21();return false}
+  try{
+    const serialized=JSON.stringify(v);
+    if(typeof serialized!=='string')throw Error('Invalid stored value');
+    localStorage.setItem(k,serialized);
+  }catch(e){storageWriteFailures21.add(k);updateStorageWarning21();return false}
+  storageWriteFailures21.delete(k);updateStorageWarning21();return true;
+}
 let chats21=load21('winrorChats21',people21.slice(0,5).map(p=>[[0,p[3]]]));
 function reply21(i,t){t=t.toLowerCase();if(/файл|скинь|пришли|zip|архив/.test(t)){return 'Лови вложение: RetroGames.zip — распакуй через ZIP-10!';}if(/привет|здравств/.test(t))return ['Привет! Как дела?','О, привет!','Добрый день!','Привет, RSD!','Хай!'][i];if(/игр|сапёр|змейк/.test(t))return 'На GameZone есть игры. Я сегодня пробовал сапёра!';if(/памят|архив|копи/.test(t))return ['Ты рассказывал про резервные копии.','Посмотри старые записи экрана.','Проверь журнал резервного копирования.','Ты оставлял заметки в дневнике.','Не знаю, спроси коллег.'][i];if(/музык/.test(t))return 'На RetroMusic появились новые треки.';return ['Расскажи подробнее. Что нового на компьютере?','Я сейчас разбираю старые файлы. А ты?','Интересно. Кстати, ты уже посмотрел GameZone?'][chats21[i].length%3]}
 function messenger21(initial=0){if(!window.winrorNet?.require("Winror Messenger"))return;let w=win('Winror Messenger','<p>Локальные персонажи игры • RSD</p><div data-contacts></div><hr><div data-chat style="height:180px;overflow:auto;background:white;color:#222"></div><p data-typing></p><input data-msg placeholder="Сообщение" style="width:65%"><button data-send>Отправить</button>'),p=w.querySelector('.content'),i=initial,log=p.querySelector('[data-chat]'),typing=p.querySelector('[data-typing]'),input=p.querySelector('[data-msg]');function draw(){log.replaceChildren();for(let [me,t] of chats21[i]){let r=document.createElement('div');r.style.cssText='display:flex;gap:8px;align-items:center;margin:5px';r.innerHTML=avatar21(me?5:i);let a=document.createElement('span');a.textContent=(me?'RSD':people21[i][0])+': '+t;r.append(a);if(!me&&t.includes('RetroGames.zip')){let b=document.createElement('button');b.textContent='Скачать вложение';b.onclick=()=>{transfer98(zipGame10,b)};r.append(b)}log.append(r)}log.scrollTop=log.scrollHeight}people21.slice(0,5).forEach((a,j)=>{let b=document.createElement('button');b.innerHTML=avatar21(j)+a[0];b.onclick=()=>{i=j;typing.textContent='';draw()};p.querySelector('[data-contacts]').append(b)});function send(){if(!window.winrorNet?.require('Winror Messenger'))return;let t=input.value.trim();if(!t)return;let j=i;chats21[j].push([1,t]);input.value='';store21('winrorChats21',chats21);draw();typing.textContent=people21[j][0]+' печатает…';setTimeout(()=>{if(!window.winrorNet.online())return;chats21[j].push([0,reply21(j,t)]);store21('winrorChats21',chats21);if(i===j){typing.textContent='';draw()}},900)}p.querySelector('[data-send]').onclick=send;input.onkeydown=e=>{if(e.key==='Enter')send()};draw()}
 let mail21=[[0,'Суббота','Привет! Давай сыграем в старые игры.'],[1,'Старые фотографии','Нашёл диск с фотографиями, потом покажу.'],[2,'Резервная копия','Журнал программы сохранился. Проверь записи.'],[3,'Рабочий отчёт','Отчёт готов. Хороших выходных!'],[4,'Игровой турнир','На форуме обсуждают новый рекорд.'],[-1,'Реклама: новые обои','Коллекция пиксельных обоев на PixelGallery.'],[-1,'Спам: невероятный приз','Вымышленная реклама. Ничего скачивать не требуется.']];
-function mailApp21(){if(!window.winrorNet?.require("Winror Mail"))return;let w=win('Winror Mail','<p>RSD • Локальная почта</p><button data-in>Входящие</button><button data-spam>Спам</button><button data-sent>Отправленные</button><hr><div data-list></div><hr><div data-letter></div>'),p=w.querySelector('.content'),list=p.querySelector('[data-list]'),letter=p.querySelector('[data-letter]');function show(mode){list.replaceChildren();letter.replaceChildren();if(mode===2){let sent=load21('winrorSent21',[]);list.textContent=sent.map(x=>x.join(': ')).join('\n')||'Нет отправленных писем';list.style.whiteSpace='pre-wrap';return}mail21.filter(x=>mode?x[0]<0:x[0]>=0).forEach(x=>{let b=document.createElement('button');b.style.display='block';b.innerHTML=(x[0]>=0?avatar21(x[0]):'')+(x[0]>=0?people21[x[0]][0]:'Рассылка')+' — '+x[1];b.onclick=()=>{letter.replaceChildren();let h=document.createElement('h3');h.textContent=x[1];let t=document.createElement('p');t.textContent=x[2];letter.append(h,t);if(x[0]>=0){let a=document.createElement('textarea'),r=document.createElement('button');a.placeholder='Ответить';r.textContent='Отправить';r.onclick=()=>{if(!a.value.trim())return;let sent=load21('winrorSent21',[]);sent.push([people21[x[0]][0],a.value]);store21('winrorSent21',sent);a.value='';r.textContent='Отправлено'};letter.append(a,r)}};list.append(b)})}p.querySelector('[data-in]').onclick=()=>show(0);p.querySelector('[data-spam]').onclick=()=>show(1);p.querySelector('[data-sent]').onclick=()=>show(2);show(0)}
+function mailApp21(){if(!window.winrorNet?.require("Winror Mail"))return;let w=win('Winror Mail','<p>RSD • Локальная почта</p><button data-in>Входящие</button><button data-spam>Спам</button><button data-sent>Отправленные</button><hr><div data-list></div><hr><div data-letter></div>'),p=w.querySelector('.content'),list=p.querySelector('[data-list]'),letter=p.querySelector('[data-letter]');function show(mode){list.replaceChildren();letter.replaceChildren();if(mode===2){let sent=load21('winrorSent21',[]);list.textContent=sent.map(x=>x.join(': ')).join('\n')||'Нет отправленных писем';list.style.whiteSpace='pre-wrap';return}mail21.filter(x=>mode?x[0]<0:x[0]>=0).forEach(x=>{let b=document.createElement('button');b.style.display='block';b.innerHTML=(x[0]>=0?avatar21(x[0]):'')+(x[0]>=0?people21[x[0]][0]:'Рассылка')+' — '+x[1];b.onclick=()=>{letter.replaceChildren();let h=document.createElement('h3');h.textContent=x[1];let t=document.createElement('p');t.textContent=x[2];letter.append(h,t);if(x[0]>=0){let a=document.createElement('textarea'),r=document.createElement('button');a.placeholder='Ответить';r.textContent='Отправить';r.onclick=()=>{if(!a.value.trim())return;let sent=load21('winrorSent21',[]);sent.push([people21[x[0]][0],a.value]);if(!store21('winrorSent21',sent)){r.textContent='Не сохранено — повторить';return}a.value='';r.textContent='Отправлено'};letter.append(a,r)}};list.append(b)})}p.querySelector('[data-in]').onclick=()=>show(0);p.querySelector('[data-spam]').onclick=()=>show(1);p.querySelector('[data-sent]').onclick=()=>show(2);show(0)}
 for(let [label,fn,art] of [['Почта',mailApp21,'notepad'],['Messenger',messenger21,'browser']]){let b=document.createElement('div');b.className='ico';b.innerHTML='<b>'+appIcon(art)+'</b>'+label;b.onclick=()=>fn();desk.append(b)}
 
 const sys22=load21('winrorSystem22',{wall:'original',bt:false,paired:[],archives:[]});

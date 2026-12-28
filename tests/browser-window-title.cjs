@@ -82,6 +82,48 @@ async function main() {
   assert.equal(result.normal,'Блокнот — smoke');
   assert.equal(result.injected,false);
   console.log('PASS: real DOM literal titles, no markup, taskbar, reuse and content update');
+  const storage = await cmd('/execute/sync',{args:[],script:`
+    const key='winror-smoke-storage-test',bad='winror-smoke-corrupt-test';
+    const original=Storage.prototype.setItem;
+    const saved=store21(key,['old']);
+    const read=load21(key,[]);
+    let failed,unchanged,visible,unrelated,recovered,cleared,corrupt,protectedValue;
+    try {
+      Storage.prototype.setItem=function(k,v){
+        if(k===key)throw new DOMException('synthetic quota','QuotaExceededError');
+        return original.call(this,k,v);
+      };
+      failed=store21(key,['new']);
+      unchanged=localStorage.getItem(key);
+      const notice=document.getElementById('winror-storage-warning21');
+      visible=!!notice&&!notice.hidden&&getComputedStyle(notice).display!=='none'&&notice.getAttribute('role')==='alert';
+      store21('winror-smoke-other-test',[]);
+      unrelated=!notice.hidden;
+      Storage.prototype.setItem=original;
+      recovered=store21(key,['retry']);
+      cleared=notice.hidden;
+      original.call(localStorage,bad,'{broken');
+      load21(bad,[]);
+      corrupt=store21(bad,['replacement']);
+      protectedValue=localStorage.getItem(bad);
+    } finally {
+      Storage.prototype.setItem=original;
+      for(const k of [key,bad,'winror-smoke-other-test'])localStorage.removeItem(k);
+    }
+    return {saved,read,failed,unchanged,visible,unrelated,recovered,cleared,corrupt,protectedValue};
+  `});
+  assert.equal(storage.saved,true);
+  assert.deepEqual(storage.read,['old']);
+  assert.equal(storage.failed,false);
+  assert.equal(storage.unchanged,'["old"]');
+  assert.equal(storage.visible,true);
+  assert.equal(storage.unrelated,true);
+  assert.equal(storage.recovered,true);
+  assert.equal(storage.cleared,true);
+  assert.equal(storage.corrupt,false);
+  assert.equal(storage.protectedValue,'{broken');
+  console.log('PASS: real browser storage failure, warning, retry and corrupt record protection');
+
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{
   if(session) { try { await request('DELETE','/session/'+session); } catch(e) { console.error(e);process.exitCode=1; } }
