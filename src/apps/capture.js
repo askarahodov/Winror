@@ -189,11 +189,11 @@
  function removeWindow(target){if(target?.isConnected){target.task?.remove();target.remove()}}
  function dismissPrompt(){removeWindow(promptWin);promptWin=null}
  function resetPermissions(){
-  dismissPrompt();if(pending||session)stop();permission='ask';audioAllowed=true;permissionStatus();settingsWin=null;
+  dismissPrompt();if(session)discard(session,'Запись удалена при завершении сеанса.');else if(pending)stop();permission='ask';audioAllowed=true;permissionStatus();settingsWin=null;
  }
  function applyPermission(mode,audio){
   const wasAudio=audioAllowed;permission=mode;audioAllowed=!!audio;dismissPrompt();permissionStatus();
-  if((mode==='deny'||(wasAudio&&!audioAllowed))&&(pending||session))stop();
+  if(mode==='deny'||(wasAudio&&!audioAllowed)){if(session)discard(session,'Запись удалена при отзыве разрешения.');else if(pending)stop();}
   if(mode==='deny')status('CAP-120 — Запись запрещена в настройках Winror.');
   else if(!pending&&!session)status('Разрешения Winror обновлены. Нажмите «Запись» для запуска.');
  }
