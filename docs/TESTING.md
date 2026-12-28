@@ -54,3 +54,6 @@ WebDriver: тайм-аут создания сессии 120 секунд, пр�
 
 
 Guarded assembler candidate: emits 23 inert classic blocks, three startup scripts, inert monitor and status message. Modem install and story autoBoot defer until all runtime blocks complete. Generated index.html must be rebuilt before CI; previous browser tests do not validate this candidate. Required follow-up: wait for activation in WebDriver, test second tab refusal and fresh state after handoff, BFCache and process restart. No release approval.
+
+
+Guarded runtime acceptance on 40189e8: all four CI runs passed; PR browser run 52311627794 confirms Chrome 159 and Firefox 162 runtime exclusion, owner-tab handoff and pending purge recovery after reload. Added persistent temporary profile session restart test in ea63283; results pending. Graceful WebDriver session termination is not a forced crash or BFCache test.
