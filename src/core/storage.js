@@ -26,6 +26,7 @@ function updateStorageWarning21(){
   }catch(e){console.warn('Winror: не удалось отобразить предупреждение о хранилище')}
 }
 function store21(k,v){
+  if(typeof window!=='undefined'&&typeof window.winrorCanPersist==='function'&&!window.winrorCanPersist()){storageWriteFailures21.add(k);updateStorageWarning21();return false}
   if(storageReadFailures21.has(k)){updateStorageWarning21();return false}
   try{
     const serialized=JSON.stringify(v);
