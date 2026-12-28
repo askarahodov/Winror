@@ -71,3 +71,12 @@ Crash recovery confirmed on 070b7f7: all four CI runs passed, Chrome and Firefox
 Persistence lifecycle evidence on 5f4d065: all four CI runs passed (52317216535, 52317216405, 52317224005, 52317223894). Chrome and Firefox confirmed real localStorage refusal and IndexedDB rollback after synthetic persisted pagehide, plus reload, tab handoff, graceful restart and abrupt parent termination. Static scan of manifest JS sources found direct localStorage mutations and readwrite transaction creation only in storage.js; capture/video upgrade handlers invoke the guard. This scan is not proof against aliases or computed calls. Actual BFCache restoration remains unobserved; synthetic lifecycle tests are not equivalent. Already committed transactions cannot be rolled back.
 
 Read-only publication consumers now abort implicit IndexedDB upgrades instead of creating an empty database. Added deterministic regression for this path. Online publication itself is not activated or tested against a server. Rebuild and full CI required.
+
+
+## WinCapture — кандидат интеграции
+
+- Unit-тесты `capture-privacy.cjs` и `capture-storage.cjs` проверяют проверку идентичности, отмену ожидающего выбора, отзыв разрешения, лимиты, сохранение, чтение, удаление и освобождение URL.
+- Browser smoke использует настоящие IndexedDB и Blob, но синтетическую тестовую запись; он не вызывает `getDisplayMedia` и не подтверждает реальную запись/декодирование.
+- Для обычных origin Capture Handle ограничен `location.origin`. В opaque `file://` контексте используется wildcard, поскольку origin сериализуется как `null`; раскрывается только случайный краткоживущий идентификатор. Межсайтовая видимость такого маркера остаётся ограничением и требует ручной проверки в отдельном профиле.
+- Лимиты ограничивают накопленные фрагменты 128 МиБ и wall-clock длительность 10 минут. Пиковое потребление памяти при сборке Blob отдельно не измерено; 128 МиБ не является гарантией максимального RSS.
+- Не активировать реальные онлайн-публикации и не записывать личные данные при ручной проверке.

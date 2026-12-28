@@ -196,6 +196,37 @@ async function main() {
   await waitActive();
   console.log('PASS: real storage engines reject suspended runtime writes and roll back pending IndexedDB transaction');
 
+  // Real IndexedDB and UI, synthetic fixture only; no screen capture permission.
+  const capture = await cmd('/execute/async',{args:[],script:`
+    const done=arguments[arguments.length-1];
+    (async()=>{
+      const wait=async(fn)=>{for(let i=0;i<100;i++){if(fn())return;await new Promise(r=>setTimeout(r,100))}throw Error('capture UI timeout')};
+      const db=await new Promise((ok,fail)=>{const r=indexedDB.open('WinCapture98',1);r.onupgradeneeded=()=>r.result.createObjectStore('videos',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error)});
+      const id=Date.now(),name='winror-smoke-'+id+'.webm';
+      const write=(mode,fn)=>new Promise((ok,fail)=>{const tx=db.transaction('videos',mode);fn(tx.objectStore('videos'));tx.oncomplete=ok;tx.onabort=tx.onerror=()=>fail(tx.error)});
+      const launcher=[...document.querySelectorAll('#menu button')].find(b=>b.textContent.includes('WinCapture 98'));
+      if(!launcher)throw Error('capture launcher missing');
+      const original=URL.revokeObjectURL,confirmOriginal=window.confirm;let revoked=[];
+      try{
+        await write('readwrite',s=>s.put({id,name,blob:new Blob(['fixture'],{type:'video/webm'})}));
+        launcher.click();window.dispatchEvent(new Event('winror-video-change'));
+        const row=()=>[...document.querySelectorAll('.cap12-record')].find(x=>x.textContent.includes(name));
+        await wait(row);
+        URL.revokeObjectURL=function(u){revoked.push(u);return original.call(this,u)};
+        row().querySelector('button').click();
+        const player=()=>document.querySelector('.cap12 video');
+        await wait(()=>player()?.getAttribute('src')?.startsWith('blob:'));
+        const url=player().getAttribute('src');window.confirm=()=>true;
+        [...row().querySelectorAll('button')].find(b=>b.textContent==='Удалить').click();
+        await wait(()=>!row());
+        const exists=await new Promise((ok,fail)=>{const r=db.transaction('videos').objectStore('videos').get(id);r.onsuccess=()=>ok(!!r.result);r.onerror=()=>fail(r.error)});
+        return {exists,revoked:revoked.includes(url),released:!player().hasAttribute('src')};
+      }finally{URL.revokeObjectURL=original;window.confirm=confirmOriginal;await write('readwrite',s=>s.delete(id));db.close()}
+    })().then(done,e=>done({error:String(e)}));
+  `});
+  assert.deepEqual(capture,{exists:false,revoked:true,released:true});
+  console.log('PASS: real IndexedDB capture listing, lazy blob open, deletion and URL release (synthetic fixture)');
+
 
   // Seed the durable intermediate state in an isolated WebDriver profile.
   await cmd('/execute/sync',{args:[],script:`
