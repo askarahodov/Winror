@@ -1,0 +1,26 @@
+[
+  {
+    "index": 30,
+    "path": "src/styles/crt.css",
+    "open": "<style id=\"wr-soft-crt-edges\">",
+    "close": "</style>"
+  },
+  {
+    "index": 39,
+    "path": "src/styles/story.css",
+    "open": "<style id='wr-story16'>",
+    "close": "</style>"
+  },
+  {
+    "index": 41,
+    "path": "src/story/personal-data.js",
+    "open": "<script id='wr-personal17-data'>",
+    "close": "</script>"
+  },
+  {
+    "index": 45,
+    "path": "src/apps/search.js",
+    "open": "<script id='wr-search18'>",
+    "close": "</script>"
+  }
+]
