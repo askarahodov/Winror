@@ -3,3 +3,5 @@ const path = require('node:path');
 for (const suite of ['source', 'icons', 'personal', 'search', 'story', 'window-title', 'storage-failures']) {
   execFileSync(process.execPath, [path.join(__dirname, suite + '.cjs')], {stdio: 'inherit'});
 }
+
+execFileSync(process.execPath,[path.join(__dirname,'../scripts/check-docs.cjs')],{stdio:'inherit'});
