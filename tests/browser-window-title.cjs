@@ -229,6 +229,10 @@ async function main() {
   console.log('PASS: persistent profile recovery across browser sessions');
   // Navigate away and let a second document acquire the runtime lock.
   const historyOwner=await request('GET','/session/'+session+'/window');
+  await cmd('/execute/sync',{args:[],script:`
+    window.__winrorHistoryProbe={restored:false};
+    addEventListener('pageshow',event=>{window.__winrorHistoryProbe.restored=event.persisted});
+  `});
   await cmd('/url',{url:'about:blank'});
   const replacement=await cmd('/window/new',{type:'tab'});
   await cmd('/window',{handle:replacement.handle});
@@ -236,6 +240,10 @@ async function main() {
   await waitActive();
   await cmd('/window',{handle:historyOwner});
   await cmd('/back',{});
+  const historyProbe=await cmd('/execute/sync',{args:[],script:`
+    return {sameDocument:!!window.__winrorHistoryProbe,persisted:window.__winrorHistoryProbe?.restored===true};
+  `});
+  console.log('History restoration evidence:',JSON.stringify(historyProbe));
   let historyState;
   for(let i=0;i<100;i++){
     historyState=await startupState();
