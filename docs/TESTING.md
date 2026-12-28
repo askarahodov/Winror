@@ -57,3 +57,6 @@ Guarded assembler candidate: emits 23 inert classic blocks, three startup script
 
 
 Guarded runtime acceptance on 40189e8: all four CI runs passed; PR browser run 52311627794 confirms Chrome 159 and Firefox 162 runtime exclusion, owner-tab handoff and pending purge recovery after reload. Added persistent temporary profile session restart test in ea63283; results pending. Graceful WebDriver session termination is not a forced crash or BFCache test.
+
+
+On 23f7a7f all four CI runs passed, including persistent profile recovery in Chrome and Firefox (PR run 52311983618). Firefox emitted navigation InvalidStateError and shutdown diagnostics without test failure. Added history navigation exclusion test in 414b320: navigate away, activate replacement tab, navigate back and require inert original runtime. This does not prove BFCache was used; actual persisted pageshow and abrupt process termination remain separate acceptance gates.
