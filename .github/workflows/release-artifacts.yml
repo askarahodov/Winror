@@ -16,6 +16,7 @@ jobs:
       - run: node scripts/build.cjs --check
       - run: node tests/build.cjs
       - run: node tests/run.cjs
+      - run: node tests/release-artifacts.cjs
       - run: node scripts/release-artifacts.cjs
       - name: Verify packaged bytes
         working-directory: release-artifacts
