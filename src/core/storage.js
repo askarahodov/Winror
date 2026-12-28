@@ -1,0 +1,36 @@
+function load21(k,d){
+  try{
+    const raw=localStorage.getItem(k);
+    if(raw===null)return d;
+    const v=JSON.parse(raw);
+    if(Array.isArray(d)){if(!Array.isArray(v))throw Error('Invalid stored array');return v}
+    if(d&&typeof d==='object'){if(!v||typeof v!=='object'||Array.isArray(v))throw Error('Invalid stored object');return {...d,...v}}
+    return v??d;
+  }catch(e){storageReadFailures21.add(k);updateStorageWarning21();return d}
+}
+const storageReadFailures21=new Set(),storageWriteFailures21=new Set();
+function updateStorageWarning21(){
+  try{
+    const failed=storageReadFailures21.size>0||storageWriteFailures21.size>0;
+    let notice=document.getElementById('winror-storage-warning21');
+    if(!notice&&failed){
+      notice=document.createElement('div');notice.id='winror-storage-warning21';notice.setAttribute('role','alert');
+      notice.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:2147483647;max-width:90%;box-sizing:border-box;padding:8px 12px;border:2px solid #806000;background:#fff2b0;color:#292000;font:14px sans-serif;pointer-events:none';
+      document.body.append(notice);
+    }
+    if(notice){
+      const message='Ошибка локального хранилища. Некоторые данные не сохранены или недоступны. Скопируйте важные изменения перед закрытием Winror.';
+      if(notice.textContent!==message)notice.textContent=message;
+      notice.hidden=!failed;notice.style.display=failed?'block':'none';
+    }
+  }catch(e){console.warn('Winror: не удалось отобразить предупреждение о хранилище')}
+}
+function store21(k,v){
+  if(storageReadFailures21.has(k)){updateStorageWarning21();return false}
+  try{
+    const serialized=JSON.stringify(v);
+    if(typeof serialized!=='string')throw Error('Invalid stored value');
+    localStorage.setItem(k,serialized);
+  }catch(e){storageWriteFailures21.add(k);updateStorageWarning21();return false}
+  storageWriteFailures21.delete(k);updateStorageWarning21();return true;
+}

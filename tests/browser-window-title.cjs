@@ -19,7 +19,7 @@ async function request(method, path, body) {
   const response = await fetch(base + path, {
     method, headers: {'Content-Type':'application/json'},
     body: body === undefined ? undefined : JSON.stringify(body),
-    signal: AbortSignal.timeout(30000)
+    signal: AbortSignal.timeout(path==='/session'?120000:path==='/status'?2000:30000)
   });
   const result = await response.json();
   if (!response.ok || result.value?.error) throw Error(JSON.stringify(result.value));
