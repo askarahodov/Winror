@@ -1,7 +1,8 @@
 
 (()=>{
  const title='WinCapture 98 — Winror';
- let w=null,db=null,storageState='loading',stored=new Map(),temporary=new Map(),session=null,pending=false,requestId=0,playUrl=null;
+ let w=null,db=null,storageState='loading',stored=new Map(),temporary=new Map(),session=null,pending=false,requestId=0,playUrl=null,playId=null,playRequest=0;
+ const saving=new Set(),deleting=new Set();let refreshToken=0;
  let message='Готов к записи', permission='ask', audioAllowed=true, promptWin=null, settingsWin=null;
  const descriptions={
   NotAllowedError:['CAP-101','Разрешение на запись не получено. Нажмите «Запись» ещё раз и разрешите захват вкладки Winror.'],
@@ -31,24 +32,61 @@
  }
  function allVideos(){return [...new Map([...stored,...temporary]).values()].sort((a,b)=>b.id-a.id)}
  function storageHint(){if(!w?.isConnected)return;const el=w.querySelector('[data-storage]');if(el)el.textContent=storageState==='ready'?'Записи сохраняются локально.':storageState==='loading'?'Подключение хранилища записей…':'Хранилище недоступно. Временную запись можно скачать до закрытия страницы. Перед новой записью скачайте и удалите её.'}
- function releasePlayer(){if(playUrl){URL.revokeObjectURL(playUrl);playUrl=null}}
+ function releasePlayer(){playRequest++;playId=null;const player=w?.querySelector('video');if(player){player.pause();player.onerror=null;player.removeAttribute('src');player.load()}if(playUrl){URL.revokeObjectURL(playUrl);playUrl=null}}
  function render(){
   if(!w?.isConnected)return;const list=w.querySelector('[data-videos]');if(!list)return;list.replaceChildren();
   const videos=allVideos();if(!videos.length){list.textContent='Записей пока нет.';return}
   for(const v of videos){
    const row=document.createElement('div');row.className='cap12-record';
-   const label=document.createElement('span');label.textContent=v.name+' · '+Math.round(v.blob.size/1024)+' КБ'+(temporary.has(v.id)?' · временно':'');row.append(label);
+   const label=document.createElement('span');label.textContent=v.name+' · '+Math.round((v.blob?.size??v.size)/1024)+' КБ'+(temporary.has(v.id)?' · временно':'');row.append(label);
    const actions=document.createElement('div');
-   const add=(name,fn)=>{const b=document.createElement('button');b.textContent=name;b.onclick=fn;actions.append(b)};
-   add('Смотреть',()=>{const player=w.querySelector('video');releasePlayer();playUrl=URL.createObjectURL(v.blob);player.src=playUrl;player.onerror=()=>status('Не удалось воспроизвести запись. Попробуйте скачать видео.');player.play().catch(()=>status('Нажмите кнопку воспроизведения в плеере.'))});
-   add('Скачать',()=>{const a=document.createElement('a'),u=URL.createObjectURL(v.blob);a.href=u;a.download=v.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),30000)});
-   add('Удалить',()=>{if(!confirm('Удалить эту запись из WinCapture 98?'))return;if(!stored.has(v.id)){temporary.delete(v.id);controls();render();return}try{if(!db)throw captureError('CAP-112','Хранилище недоступно. Удаление невозможно.');const tx=db.transaction('videos','readwrite');tx.objectStore('videos').delete(v.id);tx.oncomplete=()=>{stored.delete(v.id);temporary.delete(v.id);controls();render();window.dispatchEvent(new Event('winror-video-change'))};tx.onerror=()=>status('CAP-112 — Не удалось удалить запись.');tx.onabort=tx.onerror}catch(e){status('CAP-112 — Не удалось удалить запись.')}});
+   const add=(name,fn,disabled=false)=>{const b=document.createElement('button');b.textContent=name;b.onclick=fn;b.disabled=disabled;actions.append(b)};
+   add('Смотреть',()=>playVideo(v.id),saving.has(v.id)||deleting.has(v.id));
+   add('Скачать',()=>downloadVideo(v.id),saving.has(v.id)||deleting.has(v.id));
+   add('Удалить',()=>{if(confirm('Удалить эту запись из WinCapture 98?'))deleteVideo(v.id)},saving.has(v.id)||deleting.has(v.id));
    row.append(actions);list.append(row);
   }
  }
  function storageFailed(){storageState='unavailable';storageHint()}
+ function metadata(v){return {id:v.id,name:v.name,size:v.blob.size}}
  function refreshCapture(){
-  if(!db)return;try{const r=db.transaction('videos','readonly').objectStore('videos').getAll();r.onsuccess=()=>{stored=new Map((r.result||[]).map(v=>[v.id,v]));render()};r.onerror=storageFailed}catch(e){storageFailed()}
+  if(!db)return;const token=++refreshToken;
+  try{const next=new Map(),tx=db.transaction('videos','readonly'),r=tx.objectStore('videos').openCursor();
+   r.onsuccess=()=>{const c=r.result;if(!c)return;const v=c.value;if(v?.blob instanceof Blob)next.set(v.id,metadata(v));c.continue()};
+   tx.oncomplete=()=>{if(token===refreshToken){stored=next;render()}};
+   tx.onerror=tx.onabort=()=>{if(token===refreshToken)storageFailed()};
+  }catch(e){storageFailed()}
+ }
+ async function readVideo(id){
+  if(saving.has(id)||deleting.has(id))return null;
+  if(temporary.has(id))return temporary.get(id);
+  if(!db||!stored.has(id))return null;
+  return new Promise((resolve,reject)=>{const r=db.transaction('videos','readonly').objectStore('videos').get(id);r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error)});
+ }
+ async function playVideo(id){
+  releasePlayer();const token=playRequest;
+  try{const v=await readVideo(id);if(token!==playRequest||!w?.isConnected||!v||deleting.has(id)||(!stored.has(id)&&!temporary.has(id)))return;
+   const player=w.querySelector('video');playId=id;playUrl=URL.createObjectURL(v.blob);player.src=playUrl;player.onerror=()=>status('Не удалось воспроизвести запись.');player.play().catch(()=>{if(token===playRequest)status('Нажмите кнопку воспроизведения в плеере.')});
+  }catch(e){if(token===playRequest)status('CAP-112 — Не удалось открыть запись.')}
+ }
+ let downloadBusy=false;
+ async function downloadVideo(id){
+  if(downloadBusy)return;downloadBusy=true;let url=null;
+  try{const v=await readVideo(id);if(!v||deleting.has(id)||(!stored.has(id)&&!temporary.has(id)))return;
+   const a=document.createElement('a');url=URL.createObjectURL(v.blob);a.href=url;a.download=v.name;a.click();
+  }catch(e){status('CAP-112 — Не удалось скачать запись.')}
+  finally{if(url)setTimeout(()=>{try{URL.revokeObjectURL(url)}finally{downloadBusy=false}},30000);else downloadBusy=false}
+ }
+ function deleteVideo(id){
+  if(saving.has(id)||deleting.has(id))return false;
+  releasePlayer();
+  if(temporary.has(id)&&!stored.has(id)){temporary.delete(id);controls();render();return true}
+  if(!stored.has(id)||!db)return false;
+  deleting.add(id);render();
+  try{const tx=db.transaction('videos','readwrite');tx.objectStore('videos').delete(id);
+   tx.oncomplete=()=>{refreshToken++;stored.delete(id);temporary.delete(id);deleting.delete(id);controls();render();window.dispatchEvent(new Event('winror-video-change'))};
+   tx.onabort=()=>{deleting.delete(id);render();status('CAP-112 — Не удалось удалить запись.')};
+  }catch(e){deleting.delete(id);render();status('CAP-112 — Не удалось удалить запись.');return false}return true;
  }
  function initStorage(){
   try{const req=indexedDB.open('WinCapture98',1);
@@ -59,10 +97,10 @@
  function saveVideo(v){
   temporary.set(v.id,v);controls();render();
   if(!db){status('Запись завершена. Видео доступно временно — скачайте его.');return}
-  try{const tx=db.transaction('videos','readwrite');tx.objectStore('videos').put(v);
-   tx.oncomplete=()=>{stored.set(v.id,v);temporary.delete(v.id);controls();render();window.dispatchEvent(new Event('winror-video-change'));if(!session&&!pending)status('Запись завершена и сохранена.');};
-   tx.onerror=()=>{if(!session&&!pending)status('CAP-109 — Не удалось сохранить запись. Скачайте видео из списка.');render()};tx.onabort=tx.onerror;
-  }catch(e){if(!session&&!pending)status('CAP-109 — Не удалось сохранить запись. Скачайте видео из списка.');}
+  try{const tx=db.transaction('videos','readwrite');saving.add(v.id);render();tx.objectStore('videos').put(v);
+   tx.oncomplete=()=>{refreshToken++;stored.set(v.id,metadata(v));temporary.delete(v.id);saving.delete(v.id);controls();render();window.dispatchEvent(new Event('winror-video-change'));if(!session&&!pending)status('Запись завершена и сохранена.');};
+   tx.onabort=()=>{saving.delete(v.id);controls();render();if(!session&&!pending)status('CAP-109 — Не удалось сохранить запись. Скачайте видео из списка.')};
+  }catch(e){saving.delete(v.id);controls();render();if(!session&&!pending)status('CAP-109 — Не удалось сохранить запись. Скачайте видео из списка.');}
  }
  function controls(){
   if(!w?.isConnected)return;const r=session?.rec,active=!!session,stopping=active&&r.state==='inactive';
