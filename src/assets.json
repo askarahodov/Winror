@@ -1,0 +1,139 @@
+[
+  {
+    "id": "startup",
+    "mime": "audio/mpeg",
+    "paths": [
+      "src/assets/startup.mp3"
+    ],
+    "block": 1
+  },
+  {
+    "id": "avatar-rsd",
+    "mime": "image/jpeg",
+    "paths": [
+      "src/assets/avatar-rsd.jpg"
+    ],
+    "block": 1
+  },
+  {
+    "id": "capture-voice-1",
+    "mime": "audio/mpeg",
+    "paths": [
+      "src/assets/capture-voice-1.mp3"
+    ],
+    "block": 1
+  },
+  {
+    "id": "diary-voice-1",
+    "mime": "audio/mpeg",
+    "paths": [
+      "src/assets/diary-voice-1.mp3"
+    ],
+    "block": 1
+  },
+  {
+    "id": "recovery-voice-1",
+    "mime": "audio/mpeg",
+    "paths": [
+      "src/assets/recovery-voice-1.mp3"
+    ],
+    "block": 1
+  },
+  {
+    "id": "diary-voice-2",
+    "mime": "audio/mpeg",
+    "paths": [
+      "src/assets/diary-voice-2.mp3"
+    ],
+    "block": 1
+  },
+  {
+    "id": "diary-voice-3",
+    "mime": "audio/mpeg",
+    "paths": [
+      "src/assets/diary-voice-3.mp3"
+    ],
+    "block": 1
+  },
+  {
+    "id": "recovery-voice-2",
+    "mime": "audio/mpeg",
+    "paths": [
+      "src/assets/recovery-voice-2.mp3"
+    ],
+    "block": 1
+  },
+  {
+    "id": "voice-demo",
+    "mime": "audio/mpeg",
+    "paths": [
+      "src/assets/voice-demo.mp3"
+    ],
+    "block": 1
+  },
+  {
+    "id": "system-melody",
+    "mime": "audio/mpeg",
+    "paths": [
+      "src/assets/system-melody.part-00.bin",
+      "src/assets/system-melody.part-01.bin",
+      "src/assets/system-melody.part-02.bin",
+      "src/assets/system-melody.part-03.bin",
+      "src/assets/system-melody.part-04.bin",
+      "src/assets/system-melody.part-05.bin",
+      "src/assets/system-melody.part-06.bin",
+      "src/assets/system-melody.part-07.bin",
+      "src/assets/system-melody.part-08.bin",
+      "src/assets/system-melody.part-09.bin",
+      "src/assets/system-melody.part-10.bin",
+      "src/assets/system-melody.part-11.bin",
+      "src/assets/system-melody.part-12.bin",
+      "src/assets/system-melody.part-13.bin",
+      "src/assets/system-melody.part-14.bin",
+      "src/assets/system-melody.part-15.bin",
+      "src/assets/system-melody.part-16.bin",
+      "src/assets/system-melody.part-17.bin"
+    ],
+    "block": 1
+  },
+  {
+    "id": "error-sound",
+    "mime": "audio/mpeg",
+    "paths": [
+      "src/assets/error-sound.mp3"
+    ],
+    "block": 22
+  },
+  {
+    "id": "modem-dial",
+    "mime": "audio/mpeg",
+    "paths": [
+      "src/assets/modem-dial.mp3"
+    ],
+    "block": 32
+  },
+  {
+    "id": "modem-squeak",
+    "mime": "audio/mpeg",
+    "paths": [
+      "src/assets/modem-squeak.mp3"
+    ],
+    "block": 32
+  },
+  {
+    "id": "browser-icon",
+    "mime": "image/png",
+    "paths": [
+      "src/assets/browser-icon.png"
+    ],
+    "block": 47
+  },
+  {
+    "id": "media-icon",
+    "mime": "image/png",
+    "paths": [
+      "src/assets/media-icon.png"
+    ],
+    "block": 47
+  }
+]
