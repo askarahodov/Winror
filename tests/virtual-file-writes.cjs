@@ -2,7 +2,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const source=fs.readFileSync(require('node:path').join(__dirname,'../src/apps/filesystem.js'),'utf8');
 const files=[];let allowed=false,writes=0;
-const ctx=vm.createContext({fs:files,uid:()=>String(files.length),saveFS:()=>{writes++;return allowed}});
+const ctx=vm.createContext({fs:files,liveDir:d=>d==='D:',uid:()=>String(files.length),saveFS:()=>{writes++;return allowed}});
 vm.runInContext(source.slice(source.indexOf('function add('),source.indexOf('function unique(')),ctx);
 assert.equal(ctx.add('folder','D:',null,0,{folder:true}),null);assert.equal(files.length,0);
 allowed=true;const f=ctx.add('note','D:',null,1,{text:'old'});assert.equal(writes,2);assert.equal(files.length,1);
@@ -11,7 +11,7 @@ allowed=true;assert.equal(ctx.writeText(f,'draft'),true);assert.equal(f.text,'dr
 f.dir='Корзина';assert.equal(ctx.writeText(f,'bad'),false);assert.equal(f.text,'draft');
 console.log('PASS: virtual file creation and document write rollback');
 
-const c=vm.createContext({fs:[{id:'a',name:'note',dir:'D:',text:'keep'}],roots:['C:','D:','Загрузки','Рабочий стол','Корзина'],key:'fs',clip:{id:'a',move:true},uid:()=> 'copy',store21:()=>allowed});
+const c=vm.createContext({fs:[{id:'a',name:'note',dir:'D:',text:'keep'}],roots:['C:','D:','Загрузки','Рабочий стол','Корзина'],key:'fs',clip:{id:'a',move:true},uid:()=> 'copy',refresh:()=>{},store21:()=>allowed});
 vm.runInContext(source.slice(source.indexOf('function unique('),source.indexOf('function launch(')),c);
 const original=c.fs[0];allowed=false;
 assert.equal(c.renameFile(original,'new'),false);assert.equal(original.name,'note');
@@ -28,3 +28,7 @@ allowed=true;assert.equal(c.restoreFile(original),true);assert.equal(original.na
 assert.equal(c.trashFile(original),true);original.source='download';assert.equal(c.purgeFile(original),false);
 delete original.source;assert.equal(c.purgeFile(original),true);assert.equal(c.fs.length,1);
 console.log('PASS: move, copy, rename, trash, restore and purge failure handling');
+
+allowed=false;assert.equal(c.extractBatch('archive','D:',[['a','one'],['b','two']]),null);assert.equal(c.fs.length,1);
+allowed=true;assert.equal(c.extractBatch('archive','missing',[]),null);let seq=0;c.uid=()=> 'batch-'+(++seq);const folder=c.extractBatch('archive','D:',[['a','one'],['a','two']]);assert.equal(c.fs.length,4);assert.equal(c.fs.filter(f=>f.dir===folder.id).length,2);assert.equal(c.fs.at(-1).name,'a (2)');
+console.log('PASS: atomic archive extraction and invalid directory rejection');
