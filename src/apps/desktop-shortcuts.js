@@ -1,7 +1,7 @@
 
 const zipGame10=['RetroGames.zip','zip10','snake19'];
 catalog20.find(x=>x[0]==='games')[3].push(zipGame10);
-function zipDownload10(){if(!dl20.some(a=>a[0]===zipGame10[0]))dl20.push(zipGame10);persist20()}
+function zipDownload10(){return window.fs98api?.registerDownload(zipGame10)===true}
 const custom10=load21('winrorDesktop10',[]), hidden10=load21('winrorHidden10',[]), icons10=load21('winrorIcons10',{});
 function saveDesk10(){store21('winrorDesktop10',custom10);store21('winrorHidden10',hidden10);store21('winrorIcons10',icons10)}
 function iconKey10(el){return el.dataset.custom10||'base:'+el.textContent.trim()}
