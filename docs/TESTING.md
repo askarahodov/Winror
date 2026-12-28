@@ -60,3 +60,6 @@ Guarded runtime acceptance on 40189e8: all four CI runs passed; PR browser run 5
 
 
 On 23f7a7f all four CI runs passed, including persistent profile recovery in Chrome and Firefox (PR run 52311983618). Firefox emitted navigation InvalidStateError and shutdown diagnostics without test failure. Added history navigation exclusion test in 414b320: navigate away, activate replacement tab, navigate back and require inert original runtime. This does not prove BFCache was used; actual persisted pageshow and abrupt process termination remain separate acceptance gates.
+
+
+History navigation exclusion passed in both browsers on f5b3c9b (PR run 52312333732). Added Linux-only abrupt browser parent termination candidate ce9f7f0: identify exactly one direct driver child matching isolated profile, seed pending purge and sentinel, wait for storage flush, SIGKILL browser parent, recreate session and verify recovery. This is not a power-loss test or proof of atomic persistence at every crash instant; actual BFCache restoration remains unverified. New CI pending.
