@@ -1,6 +1,6 @@
 // Real-browser smoke test for #6; uses preinstalled WebDriver, no npm dependencies.
 const assert = require('node:assert/strict');
-const {spawn} = require('node:child_process');
+const {spawn,execFileSync} = require('node:child_process');
 const {once} = require('node:events');
 const {existsSync,mkdtempSync,rmSync} = require('node:fs');
 const {tmpdir}=require('node:os');
@@ -247,6 +247,37 @@ async function main() {
   assert.equal(historyState.inert,true);
   assert.equal(historyState.remaining,23);
   console.log('PASS: history navigation cannot activate a competing runtime');
+  // Linux CI only: kill the browser parent, not the driver or unrelated processes.
+  if(process.platform==='linux'){
+    await cmd('/window',{handle:replacement.handle});
+    await cmd('/execute/sync',{args:[],script:`
+      const files=JSON.parse(localStorage.getItem('winrorFS98v1')||'[]');
+      files.push({id:'smoke-crash',name:'smoke-crash.zip',source:'smoke-crash.zip',dir:'Корзина',purgePending:true,kb:1});
+      localStorage.setItem('winrorFS98v1',JSON.stringify(files));
+      const downloads=JSON.parse(localStorage.getItem('winrorDownloads')||'[]');
+      downloads.push(['smoke-crash.zip','game','smoke']);
+      localStorage.setItem('winrorDownloads',JSON.stringify(downloads));
+      localStorage.setItem('winror-smoke-crash-sentinel','persisted');
+    `});
+    // Allow browser storage to flush; this is a crash after a durable intent, not a power-loss test.
+    await delay(5000);
+    const processes=execFileSync('ps',['-eo','pid=,ppid=,args='],{encoding:'utf8'}).split('\n').map(line=>line.trim().match(/^(\d+)\s+(\d+)\s+(.+)$/)).filter(Boolean);
+    const candidates=processes.filter(p=>Number(p[2])===child.pid&&p[3].includes(profile));
+    assert.equal(candidates.length,1,'Expected exactly one driver-owned browser process with test profile');
+    process.kill(Number(candidates[0][1]),'SIGKILL');
+    try{await request('DELETE','/session/'+session)}catch(error){console.log('Expected dead session:',error.message)}
+    session=null;
+    const afterCrash=await request('POST','/session',{capabilities:{alwaysMatch:{browserName:browser,...options}}});
+    session=afterCrash.sessionId;
+    await cmd('/url',{url:pathToFileURL(resolve(__dirname,'..','index.html')).href});
+    await waitActive();
+    const crashRecovery=await cmd('/execute/sync',{args:[],script:`
+      window.fs98api.list('Корзина');
+      return {sentinel:localStorage.getItem('winror-smoke-crash-sentinel'),files:JSON.parse(localStorage.getItem('winrorFS98v1')||'[]').filter(f=>f.id==='smoke-crash'||f.source==='smoke-crash.zip').length,downloads:JSON.parse(localStorage.getItem('winrorDownloads')||'[]').filter(a=>a[0]==='smoke-crash.zip').length};
+    `});
+    assert.deepEqual(crashRecovery,{sentinel:'persisted',files:0,downloads:0});
+    console.log('PASS: recovery after abrupt browser parent termination');
+  }else console.log('SKIP: abrupt process termination requires Linux CI');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{
   if(session) { try { await request('DELETE','/session/'+session); } catch(e) { console.error(e);process.exitCode=1; } }
