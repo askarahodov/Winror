@@ -22,7 +22,7 @@ allowed=true;assert.equal(c.renameFile(original,' note '),true);assert.equal(ori
 c.clip.move=true;assert.equal(c.pasteFile('C:'),true);assert.equal(c.clip,null);assert.equal(original.dir,'C:');
 c.clip={id:'a',move:false};assert.equal(c.pasteFile('C:'),true);assert.equal(c.fs[1].name,'note (2)');
 assert.equal(c.trashFile(original),true);allowed=false;
-assert.equal(c.restoreFile(original),false);assert.equal(original.dir,'Корзина');
+assert.equal(c.restoreFile(original),false);assert.equal(c.registerDownload(['download','game','x']),false);assert.equal(original.dir,'Корзина');
 assert.equal(c.purgeFile(original),false);assert.equal(c.fs.length,2);
 allowed=true;assert.equal(c.restoreFile(original),true);assert.equal(original.name,'note');
 assert.equal(c.trashFile(original),true);original.source='download';c.dl20=[['download','game','x'],['other','game','y']];
