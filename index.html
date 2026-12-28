@@ -395,24 +395,28 @@ window.fs98api={roots,list:dir=>{sync();return fs.filter(f=>f.dir===dir)},add:(n
  }
  function togglePause(){const s=session;if(!s)return;try{if(s.rec.state==='recording'){s.rec.pause();s.elapsed+=Date.now()-s.started}else if(s.rec.state==='paused'){s.rec.resume();s.started=Date.now()}tick(s)}catch(e){showError(e)}controls()}
  async function record(includeAudio){
-  if(session||pending)return;const token=++requestId;let stream=null;pending=true;status('Ожидание разрешения на запись вкладки Winror…');controls();
+  if(session||pending)return;const token=++requestId;let stream=null,identity=null;pending=true;status('Ожидание разрешения на запись вкладки Winror…');controls();
   try{
    if(!navigator.mediaDevices?.getDisplayMedia||!window.MediaRecorder)throw captureError('CAP-105','Запись вкладки недоступна в этом браузере или встроенном предпросмотре. Откройте HTML-файл Winror в отдельной вкладке браузера с поддержкой захвата, например Chrome или Edge.');
-   stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:!!includeAudio,preferCurrentTab:true,selfBrowserSurface:'include',monitorTypeSurfaces:'exclude'});
+   if(typeof navigator.mediaDevices.setCaptureHandleConfig!=='function')throw captureError('CAP-121','Браузер не позволяет подтвердить выбранную вкладку. Запись отключена для защиты приватности.');
+   identity=crypto.randomUUID();navigator.mediaDevices.setCaptureHandleConfig({handle:identity,exposeOrigin:false,permittedOrigins:['*']});
+   stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:!!includeAudio,preferCurrentTab:true,selfBrowserSurface:'include',monitorTypeSurfaces:'exclude',surfaceSwitching:'exclude'});
    if(token!==requestId){stopTracks(stream);return}
    if(!includeAudio)for(const t of stream.getAudioTracks()){t.stop();stream.removeTrack(t)}
    const track=stream.getVideoTracks()[0];if(!track)throw captureError('CAP-102','Не получено изображение вкладки Winror.');
    if(track.getSettings().displaySurface!=='browser')throw captureError('CAP-113','Выбрана не вкладка. Для безопасности WinCapture записывает только вкладки браузера, а не весь экран или окно. Выберите вкладку ARCHIVE 98 — Winror.');
+   if(typeof track.getCaptureHandle!=='function'||track.getCaptureHandle()?.handle!==identity)throw captureError('CAP-121','Не удалось подтвердить, что выбрана именно эта вкладка Winror. Запись не начата.');
    const rec=new MediaRecorder(stream);
    const s={rec,stream,chunks:[],timer:null,started:Date.now(),elapsed:0,hasAudio:stream.getAudioTracks().length>0,hadError:false};session=s;
    rec.ondataavailable=e=>{if(e.data.size)s.chunks.push(e.data)};
    rec.onerror=e=>{s.hadError=true;showError(e.error||captureError('CAP-110','Не удалось записать видео.'));if(rec.state!=='inactive')stop();};
    rec.onstop=()=>{
-    clearInterval(s.timer);track.onended=null;stopTracks(stream);if(session===s)session=null;
+    clearInterval(s.timer);track.onended=null;track.oncapturehandlechange=null;stopTracks(stream);if(session===s)session=null;
     const type=rec.mimeType||'video/webm',blob=new Blob(s.chunks,{type});
     if(blob.size){const v={id:Date.now(),name:'WinCapture-'+new Date().toISOString().replace(/[:.]/g,'-')+(type.includes('mp4')?'.mp4':'.webm'),blob};status(s.hadError?'Запись остановлена с ошибкой. Сохраняю доступную часть…':'Запись завершена. Сохраняю…');saveVideo(v)}else if(!s.hadError)status('CAP-114 — Видео пустое. Начните запись ещё раз.');controls();render();
    };
    track.onended=()=>{if(session===s&&rec.state!=='inactive')stop()};
+   track.oncapturehandlechange=()=>{if(session===s&&track.getCaptureHandle()?.handle!==identity){s.chunks.length=0;rec.ondataavailable=null;rec.onstop=()=>{clearInterval(s.timer);stopTracks(stream);if(session===s)session=null;status('CAP-121 — Идентичность вкладки потеряна. Запись удалена.');controls()};stopTracks(stream);stop()}};
    rec.start(1000);pending=false;s.timer=setInterval(()=>tick(s),250);tick(s);controls();
   }catch(e){stopTracks(stream);if(token!==requestId)return;pending=false;if(session){clearInterval(session.timer);session=null}showError(e);controls()}
  }
