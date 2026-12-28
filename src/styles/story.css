@@ -1,0 +1,8 @@
+#gate{display:none!important}
+#clock[role="button"]{cursor:pointer}#clock[role="button"]:focus-visible{outline:2px solid #fff}
+.story16-dialog{white-space:normal;font:13px/1.5 Tahoma,Arial,sans-serif;color:#14263a;padding:8px}.story16-dialog [data-actions]{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:5px}.story16-dialog [data-result]{color:#a32230}
+.story16-journal-row{padding:7px;border-bottom:1px solid #aebccd;background:#e6ecf2;color:#566576}.story16-journal-row[data-done="1"]{color:#1a693f;background:#d8e9dc}
+#systemOverlay.story16-ending{text-align:center;padding:clamp(20px,7vw,80px);overflow:auto;font-family:'Courier New',monospace}
+#systemOverlay.story16-ending h2{color:#e1e9ed;font-size:clamp(18px,3vw,30px);margin:18px 0}
+#systemOverlay.story16-ending .story16-text{white-space:pre-wrap;max-width:680px;margin:18px auto;line-height:1.55;color:#b9c9c4}
+#systemOverlay.story16-ending .story16-score{font-size:13px;color:#8dbda4}
