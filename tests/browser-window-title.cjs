@@ -19,7 +19,7 @@ async function request(method, path, body) {
   const response = await fetch(base + path, {
     method, headers: {'Content-Type':'application/json'},
     body: body === undefined ? undefined : JSON.stringify(body),
-    signal: AbortSignal.timeout(30000)
+    signal: AbortSignal.timeout(path==='/session'?120000:30000)
   });
   const result = await response.json();
   if (!response.ok || result.value?.error) throw Error(JSON.stringify(result.value));
@@ -124,6 +124,22 @@ async function main() {
   assert.equal(storage.protectedValue,'{broken');
   console.log('PASS: real browser storage failure, warning, retry and corrupt record protection');
 
+  // Seed the durable intermediate state in an isolated WebDriver profile.
+  await cmd('/execute/sync',{args:[],script:`
+    const files=JSON.parse(localStorage.getItem('winrorFS98v1')||'[]');
+    files.push({id:'smoke-purge',name:'smoke-purge.zip',source:'smoke-purge.zip',dir:'Корзина',purgePending:true,kb:1});
+    localStorage.setItem('winrorFS98v1',JSON.stringify(files));
+    const downloads=JSON.parse(localStorage.getItem('winrorDownloads')||'[]');
+    downloads.push(['smoke-purge.zip','game','smoke']);
+    localStorage.setItem('winrorDownloads',JSON.stringify(downloads));
+  `});
+  await cmd('/refresh',{});
+  const recovery=await cmd('/execute/sync',{args:[],script:`
+    window.fs98api.list('Корзина');
+    return {files:JSON.parse(localStorage.getItem('winrorFS98v1')||'[]').filter(f=>f.id==='smoke-purge'||f.source==='smoke-purge.zip').length,downloads:JSON.parse(localStorage.getItem('winrorDownloads')||'[]').filter(a=>a[0]==='smoke-purge.zip').length};
+  `});
+  assert.deepEqual(recovery,{files:0,downloads:0});
+  console.log('PASS: durable pending purge recovery after real browser page reload');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{
   if(session) { try { await request('DELETE','/session/'+session); } catch(e) { console.error(e);process.exitCode=1; } }
