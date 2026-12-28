@@ -3,7 +3,7 @@
  const {letters,diaries,archives}=window.winrorPersonal17Data;
  const key='winrorPersonal17';let progress={read:[],unlocked:[],extracted:{}};
  try{const parsed=JSON.parse(localStorage.getItem(key)||'{}');if(Array.isArray(parsed.read))progress.read=parsed.read;if(Array.isArray(parsed.unlocked))progress.unlocked=parsed.unlocked;if(parsed.extracted&&typeof parsed.extracted==='object')progress.extracted=parsed.extracted}catch(e){}
- const saveProgress=()=>{try{localStorage.setItem(key,JSON.stringify(progress));return true}catch(e){return false}};
+ const saveProgress=()=>{try{winrorPersistentStorage.setItem(key,JSON.stringify(progress));return true}catch(e){return false}};
  const hasRead=id=>progress.read.includes(id);
  function read(id){if(!hasRead(id)){progress.read.push(id);saveProgress()}}
  function el(tag,txt='',cls=''){let e=document.createElement(tag);if(txt)e.textContent=txt;if(cls)e.className=cls;return e}
