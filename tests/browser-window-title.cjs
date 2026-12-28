@@ -140,6 +140,34 @@ async function main() {
   `});
   assert.deepEqual(recovery,{files:0,downloads:0});
   console.log('PASS: durable pending purge recovery after real browser page reload');
+  // Probe lock scope across two actual file:// tabs, without changing application data.
+  const first=await request('GET','/session/'+session+'/window');
+  const lockName='winror-smoke-exclusive-lock';
+  const acquired=await cmd('/execute/async',{args:[lockName],script:`
+    const name=arguments[0],done=arguments[arguments.length-1];
+    if(!navigator.locks){done({supported:false});return}
+    navigator.locks.request(name,{ifAvailable:true},lock=>{
+      if(!lock){done({supported:true,held:false});return}
+      return new Promise(resolve=>{window.smokeReleaseLock=resolve;done({supported:true,held:true})});
+    }).catch(e=>done({supported:false,error:String(e)}));
+  `});
+  assert.equal(acquired.supported,true,'Web Locks unavailable for file://');
+  assert.equal(acquired.held,true);
+  const second=await cmd('/window/new',{type:'tab'});
+  await cmd('/window',{handle:second.handle});
+  await cmd('/url',{url:pathToFileURL(resolve(__dirname,'..','index.html')).href});
+  const probe=()=>cmd('/execute/async',{args:[lockName],script:`
+    const name=arguments[0],done=arguments[arguments.length-1];
+    navigator.locks.request(name,{ifAvailable:true},lock=>!!lock).then(done,e=>done({error:String(e)}));
+  `});
+  assert.equal(await probe(),false,'Second tab must not acquire held lock');
+  await cmd('/window',{handle:first});
+  await request('DELETE','/session/'+session+'/window');
+  await cmd('/window',{handle:second.handle});
+  let handedOff=false;
+  for(let i=0;i<40;i++){if(await probe()===true){handedOff=true;break}await delay(100)}
+  assert(handedOff,'Lock must be released when owner tab closes');
+  console.log('PASS: file URL Web Locks exclusion and handoff after tab closure');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{
   if(session) { try { await request('DELETE','/session/'+session); } catch(e) { console.error(e);process.exitCode=1; } }
