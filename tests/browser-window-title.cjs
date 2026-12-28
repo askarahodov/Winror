@@ -150,7 +150,10 @@ async function main() {
   // Synthetic lifecycle event, real storage engines, isolated profile.
   const lifecycle=await cmd('/execute/async',{args:[],script:`
     const done=arguments[arguments.length-1];
-    (async()=>{
+    const bridge=document.createElement('script');
+    const eventName='winror-smoke-lifecycle-result';
+    document.addEventListener(eventName,event=>done(JSON.parse(event.detail)),{once:true});
+    bridge.textContent=String.raw\`(async()=>{
       const key='winror-smoke-lifecycle',name='winror-smoke-lifecycle-db';
       const db=await new Promise((resolve,reject)=>{
         const req=indexedDB.open(name,1);
@@ -184,7 +187,9 @@ async function main() {
         });
         return {allowed:window.winrorCanPersist(),inert:document.getElementById('monitor').inert,setDenied,removeDenied,propertyDenied,txDenied,sharedDenied,outcome,stored,local:localStorage.getItem(key)};
       }finally{db.close()}
-    })().then(done,error=>done({error:String(error)}));
+    })().then(result=>document.dispatchEvent(new CustomEvent('winror-smoke-lifecycle-result',{detail:JSON.stringify(result)})),error=>document.dispatchEvent(new CustomEvent('winror-smoke-lifecycle-result',{detail:JSON.stringify({error:String(error)})})));\`;
+    document.head.append(bridge);
+    bridge.remove();
   `});
   assert.deepEqual(lifecycle,{allowed:false,inert:true,setDenied:true,removeDenied:true,propertyDenied:true,txDenied:true,sharedDenied:true,outcome:'abort',stored:'original',local:'original'});
   await cmd('/refresh',{});
