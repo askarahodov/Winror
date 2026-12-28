@@ -147,6 +147,50 @@ async function main() {
   assert.equal(storage.corrupt,false);
   assert.equal(storage.protectedValue,'{broken');
   console.log('PASS: real browser storage failure, warning, retry and corrupt record protection');
+  // Synthetic lifecycle event, real storage engines, isolated profile.
+  const lifecycle=await cmd('/execute/async',{args:[],script:`
+    const done=arguments[arguments.length-1];
+    (async()=>{
+      const key='winror-smoke-lifecycle',name='winror-smoke-lifecycle-db';
+      const db=await new Promise((resolve,reject)=>{
+        const req=indexedDB.open(name,1);
+        req.onupgradeneeded=()=>req.result.createObjectStore('records');
+        req.onsuccess=()=>resolve(req.result);
+        req.onerror=()=>reject(req.error);
+      });
+      const transactionDone=tx=>new Promise((resolve,reject)=>{
+        tx.oncomplete=()=>resolve('complete');
+        tx.onabort=()=>resolve('abort');
+        tx.onerror=()=>{};
+      });
+      try{
+        const initial=winrorWriteTransaction(db,'records'),initialDone=transactionDone(initial);
+        initial.objectStore('records').put('original','key');
+        if(await initialDone!=='complete')throw Error('Initial write failed');
+        winrorPersistentStorage.setItem(key,'original');
+        const pending=winrorWriteTransaction(db,'records'),pendingDone=transactionDone(pending);
+        pending.objectStore('records').put('changed','key');
+        window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));
+        let setDenied=false,removeDenied=false,propertyDenied=false,txDenied=false;
+        try{winrorPersistentStorage.setItem(key,'changed')}catch{setDenied=true}
+        try{winrorPersistentStorage.removeItem(key)}catch{removeDenied=true}
+        try{winrorPersistentStorage[key]='changed'}catch{propertyDenied=true}
+        try{winrorWriteTransaction(db,'records')}catch{txDenied=true}
+        const sharedDenied=store21(key,'changed')===false;
+        const outcome=await pendingDone;
+        const stored=await new Promise((resolve,reject)=>{
+          const req=db.transaction('records','readonly').objectStore('records').get('key');
+          req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+        });
+        return {allowed:window.winrorCanPersist(),inert:document.getElementById('monitor').inert,setDenied,removeDenied,propertyDenied,txDenied,sharedDenied,outcome,stored,local:localStorage.getItem(key)};
+      }finally{db.close()}
+    })().then(done,error=>done({error:String(error)}));
+  `});
+  assert.deepEqual(lifecycle,{allowed:false,inert:true,setDenied:true,removeDenied:true,propertyDenied:true,txDenied:true,sharedDenied:true,outcome:'abort',stored:'original',local:'original'});
+  await cmd('/refresh',{});
+  await waitActive();
+  console.log('PASS: real storage engines reject suspended runtime writes and roll back pending IndexedDB transaction');
+
 
   // Seed the durable intermediate state in an isolated WebDriver profile.
   await cmd('/execute/sync',{args:[],script:`
