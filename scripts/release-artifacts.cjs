@@ -9,7 +9,7 @@ const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8'}).trim();
 const commit=git('rev-parse','HEAD');
 assert(/^[a-f0-9]{40}$/.test(commit),'Invalid commit ID');
 assert(!process.env.GITHUB_SHA||process.env.GITHUB_SHA===commit,'Checkout does not match workflow SHA');
-assert.equal(git('status','--porcelain','--untracked-files=all'),'Release artifacts require a clean checkout');
+assert.equal(git('status','--porcelain','--untracked-files=all'),'','Release artifacts require a clean checkout');
 execFileSync(process.execPath,[path.join(root,'scripts/build.cjs'),'--check'],{cwd:root,stdio:'inherit'});
 const html=fs.readFileSync(path.join(root,'index.html'));
 const sha256=createHash('sha256').update(html).digest('hex');
