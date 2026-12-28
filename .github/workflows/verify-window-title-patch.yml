@@ -1,0 +1,24 @@
+name: Verify window title patch
+on:
+  push:
+    branches:
+      - fix/6-window-title-xss
+permissions:
+  contents: read
+jobs:
+  verify-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Apply exact patch to ephemeral checkout
+        run: node scripts/apply-window-title-fix.cjs
+      - name: Review changed paths and whitespace
+        run: |
+          test "$(git diff --name-only)" = index.html
+          git diff --check
+          git diff --stat
+      - name: Candidate regression tests
+        run: node tests/run.cjs
