@@ -86,13 +86,9 @@ if(args.length===1&&args[0]==='--check'){
   }
   console.log('PASS: byte-identical build from '+manifest.length+' extracted modules and '+assets.length+' assets');
 }else if(args.length===0){
-  let current=null;
-  try{
-    fs.lstatSync(target);
-    current=fs.readFileSync(regular('index.html'));
-  }catch(error){
-    if(error.code!=='ENOENT'||fs.existsSync(target)||(()=>{try{fs.lstatSync(target);return true}catch(e){if(e.code!=='ENOENT')throw e;return false}})())throw error;
-  }
+  let present=true;
+  try{fs.lstatSync(target)}catch(error){if(error.code!=='ENOENT')throw error;present=false}
+  const current=present?fs.readFileSync(regular('index.html')):null;
   if(!current||!result.equals(current)){
     const tmp=fs.mkdtempSync(path.join(root,'.winror-build-'));
     try{
