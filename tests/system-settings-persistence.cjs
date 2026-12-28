@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
-const source=fs.readFileSync(path.join(__dirname,'..','src/core/legacy-runtime.js'),'utf8');
+const source=fs.readFileSync(path.join(__dirname,'..','src/core/legacy-tail.js'),'utf8');
 const start=source.indexOf('function commit22('),end=source.indexOf('function sysIcon22(',start);
 assert(start>=0&&end>start,'System settings commit helper missing');
 let allowed=false,applied=0,writes=[];
