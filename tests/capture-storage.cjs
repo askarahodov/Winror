@@ -20,5 +20,10 @@ function fixture(){
  f.txs[2].oncomplete();assert(!f.c.stored.has(1));assert(!f.c.deleting.has(1));
  const failed=fixture();failed.c.saveVideo(v);failed.txs[0].onabort();assert(!failed.c.saving.has(1));assert(failed.c.temporary.has(1));assert.equal(failed.c.deleteVideo(1),true);assert(!failed.c.temporary.has(1));
  const cursor=fixture();cursor.c.refreshCapture();const t=cursor.txs[0];let continued=false;t.req.result={value:v,continue(){continued=true}};t.req.onsuccess();assert(continued);t.req.result=null;t.req.onsuccess();t.oncomplete();assert.equal(cursor.c.stored.get(1).size,3);assert(!('blob' in cursor.c.stored.get(1)));
+ const deletion=fixture();deletion.c.stored.set(1,{id:1,name:v.name,size:3});assert(deletion.c.deleteVideo(1));deletion.txs[0].onabort();assert(deletion.c.stored.has(1));assert(!deletion.c.deleting.has(1));assert(deletion.c.deleteVideo(1));deletion.txs[1].oncomplete();assert(!deletion.c.stored.has(1));
+ const calls=[],p=vm.createContext({permission:'session',audioAllowed:true,pending:false,session:{id:1},settingsWin:null,dismissPrompt(){},permissionStatus(){},status(){},discard(s){calls.push('discard');p.session=null},stop(){calls.push('stop');p.pending=false}});
+ vm.runInContext(source.slice(source.indexOf(' function resetPermissions(){'),source.indexOf(' function openPermissions(){')),p);
+ p.applyPermission('deny',true);assert.deepEqual(calls,['discard']);p.pending=true;p.applyPermission('deny',true);assert.deepEqual(calls,['discard','stop']);p.session={id:2};p.resetPermissions();assert.deepEqual(calls,['discard','stop','discard']);assert.equal(p.permission,'ask');p.session={id:3};p.applyPermission('session',false);assert.equal(calls.at(-1),'discard');
+ console.log('PASS: capture permission revocation, session reset and delete abort retry');
  console.log('PASS: capture storage transaction exclusion, metadata-only archive, lazy reads, player release and failed-save recovery');
 })().catch(e=>{console.error(e);process.exitCode=1});
