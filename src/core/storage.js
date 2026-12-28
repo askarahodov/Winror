@@ -65,3 +65,10 @@ function winrorWriteTransaction(db,store){
   if(typeof window!=='undefined'&&typeof window.winrorCanPersist==='function'&&!window.winrorCanPersist())throw Error('Runtime persistence suspended');
   return winrorGuardTransaction(db.transaction(store,'readwrite'));
 }
+
+ // Read-only consumers must not implicitly create an empty database.
+function winrorOpenExistingDatabase(name,version){
+  const request=indexedDB.open(name,version);
+  request.onupgradeneeded=()=>request.transaction.abort();
+  return request;
+}

@@ -89,3 +89,16 @@ console.log('PASS: startup DOM adapter validates order and stops after incomplet
   a.equal(aborted,2);
   console.log('PASS: lifecycle persistence refusal and pending transaction cancellation');
 }
+
+{
+  const a=require('node:assert/strict'),vm=require('node:vm');
+  const source=require('node:fs').readFileSync(require('node:path').join(__dirname,'../src/core/storage.js'),'utf8');
+  let aborted=0;
+  const request={transaction:{abort(){aborted++}}};
+  const ctx=vm.createContext({indexedDB:{open(name,version){a.equal(name,'WinCapture98');a.equal(version,1);return request}}});
+  vm.runInContext(source,ctx);
+  a.equal(vm.runInContext("winrorOpenExistingDatabase('WinCapture98',1)",ctx),request);
+  request.onupgradeneeded();
+  a.equal(aborted,1);
+  console.log('PASS: read-only database open refuses implicit schema creation');
+}
