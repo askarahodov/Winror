@@ -2,7 +2,9 @@
 const assert = require('node:assert/strict');
 const {spawn} = require('node:child_process');
 const {once} = require('node:events');
-const {existsSync} = require('node:fs');
+const {existsSync,mkdtempSync,rmSync} = require('node:fs');
+const {tmpdir}=require('node:os');
+let profile;
 const {join, resolve} = require('node:path');
 const {pathToFileURL} = require('node:url');
 const {setTimeout: delay} = require('node:timers/promises');
@@ -52,9 +54,10 @@ async function main() {
     await delay(250);
   }
   assert(ready, 'WebDriver did not become ready');
+  profile=mkdtempSync(join(tmpdir(),'winror-recovery-'));
   const options = chrome
-    ? {'goog:chromeOptions':{args:['--headless=new','--disable-dev-shm-usage','--disable-background-networking','--no-first-run','--proxy-server=http://127.0.0.1:9']}}
-    : {'moz:firefoxOptions':{args:['-headless'],prefs:{'network.proxy.type':1,'network.proxy.http':'127.0.0.1','network.proxy.http_port':9,'network.proxy.ssl':'127.0.0.1','network.proxy.ssl_port':9}}};
+    ? {'goog:chromeOptions':{args:['--user-data-dir='+profile,'--headless=new','--disable-dev-shm-usage','--disable-background-networking','--no-first-run','--proxy-server=http://127.0.0.1:9']}}
+    : {'moz:firefoxOptions':{args:['-headless','-profile',profile],prefs:{'network.proxy.type':1,'network.proxy.http':'127.0.0.1','network.proxy.http_port':9,'network.proxy.ssl':'127.0.0.1','network.proxy.ssl_port':9}}};
   console.log('Starting WebDriver session:',browser);
   const started = await request('POST','/session',{capabilities:{alwaysMatch:{browserName:browser,...options}}});
   session = started.sessionId;
@@ -202,8 +205,31 @@ async function main() {
   await cmd('/refresh',{});
   await waitActive();
   console.log('PASS: file URL runtime exclusion and activation after owner tab closure');
+  await cmd('/execute/sync',{args:[],script:`
+    const files=JSON.parse(localStorage.getItem('winrorFS98v1')||'[]');
+    files.push({id:'smoke-restart',name:'smoke-restart.zip',source:'smoke-restart.zip',dir:'Корзина',purgePending:true,kb:1});
+    localStorage.setItem('winrorFS98v1',JSON.stringify(files));
+    const downloads=JSON.parse(localStorage.getItem('winrorDownloads')||'[]');
+    downloads.push(['smoke-restart.zip','game','smoke']);
+    localStorage.setItem('winrorDownloads',JSON.stringify(downloads));
+    localStorage.setItem('winror-smoke-restart-sentinel','persisted');
+  `});
+  await request('DELETE','/session/'+session);
+  session=null;
+  const restarted=await request('POST','/session',{capabilities:{alwaysMatch:{browserName:browser,...options}}});
+  session=restarted.sessionId;
+  assert(session&&session!==started.sessionId);
+  await cmd('/url',{url:pathToFileURL(resolve(__dirname,'..','index.html')).href});
+  await waitActive();
+  const recovered=await cmd('/execute/sync',{args:[],script:`
+    window.fs98api.list('Корзина');
+    return {sentinel:localStorage.getItem('winror-smoke-restart-sentinel'),files:JSON.parse(localStorage.getItem('winrorFS98v1')||'[]').filter(f=>f.id==='smoke-restart'||f.source==='smoke-restart.zip').length,downloads:JSON.parse(localStorage.getItem('winrorDownloads')||'[]').filter(a=>a[0]==='smoke-restart.zip').length};
+  `});
+  assert.deepEqual(recovered,{sentinel:'persisted',files:0,downloads:0});
+  console.log('PASS: persistent profile recovery across browser sessions');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{
   if(session) { try { await request('DELETE','/session/'+session); } catch(e) { console.error(e);process.exitCode=1; } }
   if(child && child.exitCode===null) child.kill();
+  if(profile)rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:200});
 });
