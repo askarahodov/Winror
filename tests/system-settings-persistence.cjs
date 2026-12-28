@@ -1,0 +1,17 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
+const source=fs.readFileSync(path.join(__dirname,'..','src/core/legacy-runtime.js'),'utf8');
+const start=source.indexOf('function commit22('),end=source.indexOf('function sysIcon22(',start);
+assert(start>=0&&end>start,'System settings commit helper missing');
+let allowed=false,applied=0,writes=[];
+const initial={wall:'original',bt:false,paired:['Mouse'],archives:[{name:'old.zip',text:'keep'}]};
+const ctx=vm.createContext({sys22:initial,store21:(key,value)=>{writes.push({key,value:JSON.parse(JSON.stringify(value))});return allowed},apply22:()=>applied++});
+vm.runInContext(source.slice(start,end),ctx);
+for(const patch of [{wall:'blue'},{bt:true},{paired:[]},{archives:[]}])assert.equal(ctx.commit22(patch),false);
+assert.deepEqual(initial,{wall:'original',bt:false,paired:['Mouse'],archives:[{name:'old.zip',text:'keep'}]});
+assert.equal(applied,0);
+allowed=true;assert.equal(ctx.commit22({wall:'blue',bt:true}),true);assert.equal(initial.wall,'blue');assert.equal(initial.bt,true);assert.equal(applied,1);
+assert.equal(ctx.commit22({paired:['Mouse','Headphones'],archives:[...initial.archives,{name:'new.zip',text:'draft'}]}),true);
+assert.equal(initial.archives.length,2);assert.equal(initial.paired.length,2);assert.equal(applied,2);assert.equal(writes.at(-1).key,'winrorSystem22');
+allowed=false;assert.equal(ctx.commit22({archives:[]}),false);assert.equal(initial.archives.length,2);assert.equal(applied,2);
+console.log('PASS: system settings commit only after successful storage; failed mutations preserve state and archive contents');
