@@ -227,6 +227,26 @@ async function main() {
   `});
   assert.deepEqual(recovered,{sentinel:'persisted',files:0,downloads:0});
   console.log('PASS: persistent profile recovery across browser sessions');
+  // Navigate away and let a second document acquire the runtime lock.
+  const historyOwner=await request('GET','/session/'+session+'/window');
+  await cmd('/url',{url:'about:blank'});
+  const replacement=await cmd('/window/new',{type:'tab'});
+  await cmd('/window',{handle:replacement.handle});
+  await cmd('/url',{url:pathToFileURL(resolve(__dirname,'..','index.html')).href});
+  await waitActive();
+  await cmd('/window',{handle:historyOwner});
+  await cmd('/back',{});
+  let historyState;
+  for(let i=0;i<100;i++){
+    historyState=await startupState();
+    if(historyState.message?.includes('уже открыт'))break;
+    await delay(100);
+  }
+  assert(historyState.message?.includes('уже открыт'),'History navigation must not restore an active competing runtime: '+JSON.stringify(historyState));
+  assert.equal(historyState.manager,false);
+  assert.equal(historyState.inert,true);
+  assert.equal(historyState.remaining,23);
+  console.log('PASS: history navigation cannot activate a competing runtime');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{
   if(session) { try { await request('DELETE','/session/'+session); } catch(e) { console.error(e);process.exitCode=1; } }
