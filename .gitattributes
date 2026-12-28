@@ -1,0 +1,8 @@
+index.html text eol=lf
+src/**/*.html text eol=lf
+src/**/*.js text eol=lf
+src/**/*.css text eol=lf
+src/**/*.json text eol=lf
+src/assets/** binary
+scripts/*.cjs text eol=lf
+tests/*.cjs text eol=lf
