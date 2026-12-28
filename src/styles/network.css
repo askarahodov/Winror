@@ -1,0 +1,11 @@
+
+#net11tray{flex:0 0 30px;height:28px;padding:0!important;font-size:21px!important;font-weight:bold;line-height:1;border:1px solid #82a6d3;background:#153b69!important;color:#ff9b9b!important;text-shadow:0 1px #000;box-shadow:none}
+#net11tray[data-net="on"]{color:#8ef6b1!important}#net11tray[data-net="dial"]{color:#ffe09a!important}
+#modem98.modem-case{background:linear-gradient(145deg,#e6ebf0,#b4c3d0);border:1px solid #73899e;padding:12px;color:#14263a}
+#modem98 .modem-screen{max-height:140px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+#modem98.dialing .modem-led{background:#e8c256;box-shadow:0 0 7px #c89530}
+.net11-error{display:flex;align-items:flex-start;gap:12px;white-space:normal;padding:12px 4px;color:#1b2737}
+.net11-error-icon{flex:0 0 36px;height:36px;border-radius:50%;background:#c52632;color:#fff;display:grid;place-items:center;font:bold 29px Arial;box-shadow:inset 0 0 0 2px #85111c}
+.net11-code{font:12px Tahoma,Arial;color:#596b83}
+.net11-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:4px}
+

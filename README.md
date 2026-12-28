@@ -33,6 +33,7 @@
 
 ## Разработка
 
+- [Сборка из исходников](docs/BUILD.md) и [карта модулей](docs/MODULE-MAP.md)
 - [Устройство проекта](docs/ARCHITECTURE.md) и [проверка сборки](docs/TESTING.md)
 - [Открытые задачи](https://github.com/askarahodov/Winror/issues) и [правила работы](CONTRIBUTING.md)
 - [История версий](CHANGELOG.md)

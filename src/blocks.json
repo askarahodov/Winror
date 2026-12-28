@@ -1,0 +1,290 @@
+[
+  {
+    "index": 0,
+    "path": "src/styles/base.css",
+    "open": "<style>",
+    "close": "</style>"
+  },
+  {
+    "index": 1,
+    "path": "src/core/legacy-runtime.js",
+    "open": "<script>",
+    "close": "</script>"
+  },
+  {
+    "index": 2,
+    "path": "src/styles/power.css",
+    "open": "<style>",
+    "close": "</style>"
+  },
+  {
+    "index": 3,
+    "path": "src/apps/power-boot.js",
+    "open": "<script>",
+    "close": "</script>"
+  },
+  {
+    "index": 4,
+    "path": "src/styles/drag.css",
+    "open": "<style>",
+    "close": "</style>"
+  },
+  {
+    "index": 5,
+    "path": "src/apps/drag-placeholder.js",
+    "open": "<script>",
+    "close": "</script>"
+  },
+  {
+    "index": 6,
+    "path": "src/styles/context-menu.css",
+    "open": "<style>",
+    "close": "</style>"
+  },
+  {
+    "index": 7,
+    "path": "src/apps/desktop-shortcuts.js",
+    "open": "<script>",
+    "close": "</script>"
+  },
+  {
+    "index": 8,
+    "path": "src/styles/context-menu-refresh.css",
+    "open": "<style>",
+    "close": "</style>"
+  },
+  {
+    "index": 9,
+    "path": "src/styles/power-refresh.css",
+    "open": "<style>",
+    "close": "</style>"
+  },
+  {
+    "index": 10,
+    "path": "src/apps/power-led.js",
+    "open": "<script>",
+    "close": "</script>"
+  },
+  {
+    "index": 11,
+    "path": "src/styles/desktop-refresh.css",
+    "open": "<style>",
+    "close": "</style>"
+  },
+  {
+    "index": 12,
+    "path": "src/apps/desktop-brand.js",
+    "open": "<script>",
+    "close": "</script>"
+  },
+  {
+    "index": 13,
+    "path": "src/styles/wallpaper.css",
+    "open": "<style>",
+    "close": "</style>"
+  },
+  {
+    "index": 14,
+    "path": "src/apps/wallpaper-wrapper.js",
+    "open": "<script>",
+    "close": "</script>"
+  },
+  {
+    "index": 15,
+    "path": "src/styles/explorer.css",
+    "open": "<style>",
+    "close": "</style>"
+  },
+  {
+    "index": 16,
+    "path": "src/apps/explorer-wrapper.js",
+    "open": "<script>",
+    "close": "</script>"
+  },
+  {
+    "index": 17,
+    "path": "src/styles/filesystem.css",
+    "open": "<style>",
+    "close": "</style>"
+  },
+  {
+    "index": 18,
+    "path": "src/apps/filesystem.js",
+    "open": "<script>",
+    "close": "</script>"
+  },
+  {
+    "index": 19,
+    "path": "src/styles/window-title.css",
+    "open": "<style>",
+    "close": "</style>"
+  },
+  {
+    "index": 20,
+    "path": "src/apps/explorer-navigation.js",
+    "open": "<script>",
+    "close": "</script>"
+  },
+  {
+    "index": 21,
+    "path": "src/styles/online.css",
+    "open": "<style>",
+    "close": "</style>"
+  },
+  {
+    "index": 22,
+    "path": "src/apps/error-audio-online.js",
+    "open": "<script>",
+    "close": "</script>"
+  },
+  {
+    "index": 23,
+    "path": "src/apps/capture.js",
+    "open": "<script id=\"winror-capture-test13\">",
+    "close": "</script>"
+  },
+  {
+    "index": 24,
+    "path": "src/apps/online-apps.js",
+    "open": "<script>",
+    "close": "</script>"
+  },
+  {
+    "index": 25,
+    "path": "src/apps/profile-sync.js",
+    "open": "<script>",
+    "close": "</script>"
+  },
+  {
+    "index": 26,
+    "path": "src/styles/video.css",
+    "open": "<style>",
+    "close": "</style>"
+  },
+  {
+    "index": 27,
+    "path": "src/apps/video.js",
+    "open": "<script>",
+    "close": "</script>"
+  },
+  {
+    "index": 28,
+    "path": "src/styles/stable-shell.css",
+    "open": "<style id=\"winror-stability6\">",
+    "close": "</style>"
+  },
+  {
+    "index": 29,
+    "path": "src/apps/stable-shell.js",
+    "open": "<script>",
+    "close": "</script>"
+  },
+  {
+    "index": 30,
+    "path": "src/styles/crt.css",
+    "open": "<style id=\"wr-soft-crt-edges\">",
+    "close": "</style>"
+  },
+  {
+    "index": 31,
+    "path": "src/styles/modem.css",
+    "open": "<style id=\"winror-modem-test9\">",
+    "close": "</style>"
+  },
+  {
+    "index": 32,
+    "path": "src/apps/modem-network.js",
+    "open": "<script id=\"winror-modem-test11\">",
+    "close": "</script>"
+  },
+  {
+    "index": 33,
+    "path": "src/styles/network.css",
+    "open": "<style id=\"wr-network11\">",
+    "close": "</style>"
+  },
+  {
+    "index": 34,
+    "path": "src/styles/capture.css",
+    "open": "<style id=\"wr-capture12\">",
+    "close": "</style>"
+  },
+  {
+    "index": 35,
+    "path": "src/styles/permissions.css",
+    "open": "<style id=\"wr-permissions13\">",
+    "close": "</style>"
+  },
+  {
+    "index": 36,
+    "path": "src/styles/bios.css",
+    "open": "<style id='wr-bios14'>",
+    "close": "</style>"
+  },
+  {
+    "index": 37,
+    "path": "src/apps/bios.js",
+    "open": "<script id='winror-bios14'>",
+    "close": "</script>"
+  },
+  {
+    "index": 38,
+    "path": "src/styles/restart.css",
+    "open": "<style id='wr-restart15-style'>",
+    "close": "</style>"
+  },
+  {
+    "index": 39,
+    "path": "src/styles/story.css",
+    "open": "<style id='wr-story16'>",
+    "close": "</style>"
+  },
+  {
+    "index": 40,
+    "path": "src/styles/personal.css",
+    "open": "<style id='wr-personal17'>",
+    "close": "</style>"
+  },
+  {
+    "index": 41,
+    "path": "src/story/personal-data.js",
+    "open": "<script id='wr-personal17-data'>",
+    "close": "</script>"
+  },
+  {
+    "index": 42,
+    "path": "src/apps/personal.js",
+    "open": "<script id='wr-personal17'>",
+    "close": "</script>"
+  },
+  {
+    "index": 43,
+    "path": "src/story/story.js",
+    "open": "<script id='winror-story16'>",
+    "close": "</script>"
+  },
+  {
+    "index": 44,
+    "path": "src/styles/search.css",
+    "open": "<style id='wr-search18-css'>",
+    "close": "</style>"
+  },
+  {
+    "index": 45,
+    "path": "src/apps/search.js",
+    "open": "<script id='wr-search18'>",
+    "close": "</script>"
+  },
+  {
+    "index": 46,
+    "path": "src/styles/icons.css",
+    "open": "<style id='wr-icons19-css'>",
+    "close": "</style>"
+  },
+  {
+    "index": 47,
+    "path": "src/apps/icons.js",
+    "open": "<script id='wr-icons19'>",
+    "close": "</script>"
+  }
+]

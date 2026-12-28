@@ -15,5 +15,9 @@ jobs:
           persist-credentials: false
       - name: Node version
         run: node --version
+      - name: Verify reproducible standalone build
+        run: node scripts/build.cjs --check
+      - name: Build regression tests
+        run: node tests/build.cjs
       - name: Regression tests
         run: node tests/run.cjs

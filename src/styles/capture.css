@@ -1,0 +1,6 @@
+.cap12{font:13px Tahoma,Arial,sans-serif;color:#14263a;background:#e7edf4;padding:9px;white-space:normal}
+.cap12-head{display:flex;flex-direction:column;gap:4px;padding:8px 10px;background:#274f7b;color:#fff;border:1px solid #163b64}
+.cap12-head strong{font-size:18px}.cap12-head small{color:#dcecff}
+.cap12-status{padding:7px;background:#fff;border:1px solid #94a8c1;overflow-wrap:anywhere;line-height:1.35}
+.cap12-record{padding:7px 3px;border-bottom:1px solid #aebccd;overflow-wrap:anywhere}.cap12-record>span{display:block;font-weight:bold}
+.cap12-error{padding:12px 8px;white-space:normal;line-height:1.5}.cap12-error strong{color:#a6222e}
