@@ -1,0 +1,12 @@
+
+#monitor{background-color:#008080;background-size:cover;background-position:center}
+#desk{background:transparent}
+#monitor .win .content{background:#f8f8f5;color:#172334;font-family:Tahoma,Arial,sans-serif;line-height:1.45;scrollbar-color:#bcbcbc #eee}
+#monitor .win .content button:not([style*="background"]){background:#d4d0c8;color:#111;border:2px outset #eee;border-radius:0;padding:6px 10px;min-height:28px;box-shadow:none}
+#monitor .win .content button:not([style*="background"]):hover{background:#e5e5e5;color:#000080}
+#monitor .win .content button:active{border-style:inset}
+#monitor .win .content input,#monitor .win .content textarea,#monitor .win .content select{border:2px inset #ddd;border-radius:0;padding:5px;background:white;color:#111}
+#monitor .win .content h2,#monitor .win .content h3{color:#000080;border-bottom:1px solid #b0b0b0;padding-bottom:5px;margin-top:4px}
+#monitor .win .content a{color:#000080;text-decoration:underline}
+#monitor .win .content table{border-collapse:collapse;width:100%}#monitor .win .content th,#monitor .win .content td{border:1px solid #aaa;padding:5px;text-align:left}#monitor .win .content th{background:#d4d0c8}
+#monitor .win .content [data-walls] button{border:2px outset #ddd;min-height:76px}
