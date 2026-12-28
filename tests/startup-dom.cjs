@@ -49,3 +49,43 @@ console.log('PASS: startup DOM adapter validates order and stops after incomplet
   pending.listeners.pageshow({persisted:false});a.equal(pending.reloads,0);
   console.log('PASS: startup lifecycle suspension, late activation refusal and persisted reload');
 }
+
+
+// Persistence authorization and transaction lifecycle regression.
+{
+  const a=require('node:assert/strict'),vm=require('node:vm');
+  const source=require('node:fs').readFileSync(require('node:path').join(__dirname,'../src/core/storage.js'),'utf8');
+  let allowed=true,opened=0,aborted=0;
+  const data=new Map(),listeners=new Set();
+  const window={winrorCanPersist:()=>allowed,addEventListener:(name,fn)=>listeners.add(fn),removeEventListener:(name,fn)=>listeners.delete(fn)};
+  const localStorage={setItem:(k,v)=>data.set(k,String(v)),removeItem:k=>data.delete(k),getItem:k=>data.get(k)??null};
+  const ctx=vm.createContext({window,localStorage,console:{warn(){}},document:{getElementById:()=>null,createElement:()=>{throw Error('fixture')}}});
+  vm.runInContext(source,ctx);
+  const run=code=>vm.runInContext(code,ctx);
+  run("winrorPersistentStorage.setItem('a','1');winrorPersistentStorage.b='2'");
+  a.equal(data.get('a'),'1');a.equal(data.get('b'),'2');
+  allowed=false;
+  a.throws(()=>run("winrorPersistentStorage.setItem('a','3')"),/suspended/);
+  a.throws(()=>run("winrorPersistentStorage.removeItem('a')"),/suspended/);
+  a.throws(()=>run("winrorPersistentStorage.b='4'"),/suspended/);
+  a.equal(run("store21('a',5)"),false);
+  a.equal(data.get('a'),'1');a.equal(data.get('b'),'2');
+  function transaction(){
+    const events={};
+    return {addEventListener:(name,fn)=>events[name]=fn,abort(){aborted++;events.abort?.()},finish(){events.complete?.()}};
+  }
+  ctx.db={transaction(){opened++;return transaction()}};
+  a.throws(()=>run("winrorWriteTransaction(db,'videos')"),/suspended/);
+  a.equal(opened,0);
+  allowed=true;
+  const completed=run("winrorWriteTransaction(db,'videos')");
+  a.equal(listeners.size,1);completed.finish();a.equal(listeners.size,0);
+  run("winrorWriteTransaction(db,'videos')");
+  allowed=false;
+  for(const fn of [...listeners])fn();
+  a.equal(aborted,1);a.equal(listeners.size,0);
+  ctx.upgrade=transaction();
+  a.throws(()=>run("winrorGuardTransaction(upgrade)"),/suspended/);
+  a.equal(aborted,2);
+  console.log('PASS: lifecycle persistence refusal and pending transaction cancellation');
+}
