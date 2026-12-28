@@ -42,7 +42,7 @@ try{
   bad([...manifest,manifest[0]],/Duplicate block index/);
   bad([{...manifest[0],path:'../index.html'}],/Invalid module path/);
   bad([{...manifest[0],index:9999}],/Missing extracted block/);
-  bad([{...manifest[0],open:'<style id="wrong">'}],/Opening tag drift/);
+  bad([{...manifest[0],open:'<style id="wrong">'},...manifest.slice(1)],/Opening tag drift/);
   fs.unlinkSync(moduleFile);
   expectFail(check(),/ENOENT/);
   fs.symlinkSync(path.join(temp,'index.html'),moduleFile);
