@@ -63,3 +63,6 @@ On 23f7a7f all four CI runs passed, including persistent profile recovery in Chr
 
 
 History navigation exclusion passed in both browsers on f5b3c9b (PR run 52312333732). Added Linux-only abrupt browser parent termination candidate ce9f7f0: identify exactly one direct driver child matching isolated profile, seed pending purge and sentinel, wait for storage flush, SIGKILL browser parent, recreate session and verify recovery. This is not a power-loss test or proof of atomic persistence at every crash instant; actual BFCache restoration remains unverified. New CI pending.
+
+
+Crash recovery confirmed on 070b7f7: all four CI runs passed, Chrome and Firefox logs in 52312692268 explicitly report recovery after abrupt browser parent termination. History regression now records same-document marker and pageshow.persisted evidence; absence of BFCache is not counted as a BFCache pass. No power-loss guarantee.
