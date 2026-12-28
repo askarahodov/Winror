@@ -43,3 +43,8 @@ WebDriver: тайм-аут создания сессии 120 секунд, пр�
 ## Кандидат PR #27 — регрессии целостности
 
 Проверяются этапы удаления, восстановление после reload, атомарная распаковка, повтор записи маркера в той же сессии, сохранение регрессий корзины и Web Locks handoff. Перезапуск процесса и runtime exclusion не подтверждены.
+
+
+### Startup lock controller candidate
+
+`node tests/startup-lock.cjs` exercises unsupported/denied/busy lock requests, activation order, activation failure, throwing notification and resolved/rejected hold callbacks. Mock lock callbacks must remain pending after activation. These tests do not establish browser lifecycle safety or actual runtime exclusion. The controller is not yet included in index.html. Browser acceptance must cover blocked second runtime, fresh state after handoff, BFCache and process restart.
