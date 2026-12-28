@@ -19,7 +19,8 @@ for(const entry of manifest){
 }
 let index=0,used=0;
 const output=input.replace(/<(script|style)\b([^>]*)>([\s\S]*?)<\/\1>/gi,(whole,kind,attrs,body)=>{
-  const entry=manifest.find(e=>e.index===index++);
+  const position=index++;
+  const entry=manifest.find(e=>e.index===position);
   if(!entry)return whole;
   const open=whole.slice(0,whole.indexOf('>')+1),close=whole.slice(whole.lastIndexOf('</'));
   assert.equal(open,entry.open,'Opening tag drift: '+entry.path);
