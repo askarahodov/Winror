@@ -82,3 +82,7 @@ Read-only publication consumers now abort implicit IndexedDB upgrades instead of
 - Не активировать реальные онлайн-публикации и не записывать личные данные при ручной проверке.
 
 WinCapture lifecycle: pagehide permanently suspends capture for that document, discards active recording and cancels pending picker; late picker resolution stops returned tracks. Unit regression covers both paths. Real browser capture and peak memory remain manual acceptance gates.
+
+### Совместимость безопасного захвата
+
+При отсутствии getDisplayMedia, MediaRecorder, setCaptureHandleConfig, MediaStreamTrack.prototype.getCaptureHandle или crypto.randomUUID приложение сообщает CAP-105 до запроса разрешения и не открывает picker. Архив остаётся доступен. Firefox без Capture Handle не поддерживает запись; Chrome/Edge требуют ручной проверки реального захвата file://. CAP-113 в пользовательском отчёте отсутствует в текущем модуле: необходимо исключить старый HTML. Проверки идентичности не ослаблены.
