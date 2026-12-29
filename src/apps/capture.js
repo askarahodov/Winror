@@ -256,5 +256,12 @@
  window.addEventListener('winror-video-change',refreshCapture);
  initStorage();
  let d=document.createElement('div');d.className='ico';d.innerHTML='<b>📹</b>WinCapture 98';d.onclick=open;document.getElementById('desk').append(d);let b=document.createElement('button');b.textContent='📹 WinCapture 98';b.onclick=open;document.getElementById('menu').append(b);
+
+function ensureUnloadCleanup(){
+  window.addEventListener('beforeunload', ()=>suspendCapture(), {once:true, capture:true});
+  window.addEventListener('unload', ()=>suspendCapture(), {once:true, capture:true});
+}
+// call once at module init
+ensureUnloadCleanup();
 })();
 
