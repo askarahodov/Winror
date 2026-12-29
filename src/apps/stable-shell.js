@@ -34,7 +34,7 @@
  // Clamp windows to the visible workspace without overriding their drag or maximize styles.
  const observed=new Set();function clamp(w){if(!w.isConnected||w.classList.contains('maximized')||w.style.display==='none')return;const maxX=Math.max(0,mon.clientWidth-w.offsetWidth),maxY=Math.max(0,mon.clientHeight-bar.offsetHeight-w.offsetHeight),x=w.offsetLeft,y=w.offsetTop;w.style.left=Math.round(Math.max(0,Math.min(maxX,x)))+'px';w.style.top=Math.round(Math.max(0,Math.min(maxY,y)))+'px';}
  const ro=typeof ResizeObserver==='function'?new ResizeObserver(es=>{for(const e of es)clamp(e.target)}):null;
- const previous=win;win=function(title,html){let old=[...mon.querySelectorAll('.win')].find(w=>w.dataset.title===title);const w=previous(title,html);if(!old){const n=Math.max(0,mon.querySelectorAll('.win').length-1)%5;w.style.transform='none';w.style.left=Math.round((mon.clientWidth-w.offsetWidth)/2+(n-2)*16)+'px';w.style.top=Math.round(24+n*24)+'px';}clamp(w);if(!observed.has(w)){observed.add(w);ro?.observe(w);}return w;};
+ const previous=win;win=function(title,html,...identity){const before=new Set(mon.querySelectorAll('.win'));const w=previous(title,html,...identity);if(!before.has(w)){const n=Math.max(0,mon.querySelectorAll('.win').length-1)%5;w.style.transform='none';w.style.left=Math.round((mon.clientWidth-w.offsetWidth)/2+(n-2)*16)+'px';w.style.top=Math.round(24+n*24)+'px';}clamp(w);if(!observed.has(w)){observed.add(w);ro?.observe(w);}return w;};
  new MutationObserver(()=>{for(const w of observed)if(!w.isConnected){ro?.unobserve(w);w.__wrDispose?.();w.__wtClean?.();observed.delete(w)}}).observe(mon,{childList:true});
  window.addEventListener('resize',()=>{for(const w of mon.querySelectorAll('.win'))clamp(w)});
 })();

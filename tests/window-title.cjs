@@ -4,7 +4,7 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-const start = html.indexOf('function win(title,html){');
+const start = html.indexOf('function win(title,html,...identity){');
 const end = html.indexOf('function focusWin(', start);
 assert(start >= 0 && end > start, 'Window manager source must exist');
 
@@ -49,3 +49,13 @@ const ordinary = ctx.win('Блокнот', '<p>OK</p>');
 assert.equal(ordinary.querySelector('.title span').textContent, 'Блокнот');
 assert.equal(windows.length, 2);
 console.log('PASS: literal window titles, taskbar, reuse and ordinary title');
+
+const first=ctx.win('Проводник — Папка','one','explorer:a');
+const second=ctx.win('Проводник — Папка','two','explorer:b');
+assert.notEqual(first,second);
+assert.equal(ctx.win('Проводник — Новое имя','updated','explorer:a'),first);
+assert.equal(first.dataset.title,'Проводник — Новое имя');
+assert.equal(first.task.textContent,'Проводник — Новое имя');
+assert.equal(second.querySelector('.content').innerHTML,'two');
+assert.notEqual(ctx.win('Проводник — Новое имя','legacy'),first);
+console.log('PASS: independent identities, rename and legacy isolation');
