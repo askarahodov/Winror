@@ -29,7 +29,7 @@ function fixture({surface='browser',match=true,unsupported=false,missingTrackAPI
  }
  for(const opts of [{unsupported:true},{missingTrackAPI:true}]){const f=fixture(opts);await f.ctx.record(false);assert.equal(f.pickerCalls(),0);assert.equal(f.configs.length,0);assert.match(f.statuses.at(-1),/CAP-105/);assert.equal(f.ctx.inspect().pending,false)}
  const scoped=fixture();await scoped.ctx.record(false);assert.deepEqual(Array.from(scoped.configs[0].permittedOrigins),['https://winror.test']);scoped.ctx.stop();scoped.recorders[0].onstop();
- const opaque=fixture({origin:'null'});await opaque.ctx.record(false);assert.deepEqual(Array.from(opaque.configs[0].permittedOrigins),['*']);opaque.ctx.stop();opaque.recorders[0].onstop();
+  const opaque=fixture({origin:'null'});await opaque.ctx.record(false);assert.deepEqual(Array.from(opaque.configs[0].permittedOrigins),[]);opaque.ctx.stop();opaque.recorders[0].onstop();
  const cancelled=fixture({deferred:true});const pending=cancelled.ctx.record(false);cancelled.ctx.stop();assert.equal(cancelled.configs.at(-1).handle,'');cancelled.resolve();await pending;assert.equal(cancelled.track.readyState,'ended');assert.equal(cancelled.recorders.length,0);
  const good=fixture();await good.ctx.record(false);assert.equal(good.audio.readyState,'ended');let rec=good.recorders[0];rec.ondataavailable({data:new Blob(['ok'])});good.ctx.stop();rec.onstop();assert.equal(good.saved.length,1);assert.equal(good.saved[0].blob.size,2);assert.equal(good.configs.at(-1).handle,'');assert.equal(good.ctx.inspect().session,null);
  await good.ctx.record(false);assert.equal(good.recorders.length,1,'Unsaved recording must block new capture');assert.match(good.statuses.at(-1),/CAP-122/);
