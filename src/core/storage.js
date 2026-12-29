@@ -13,6 +13,7 @@ const winrorPersistentStorage=new Proxy(Object.create(null),{
   }
 });
 function load21(k,d){
+  if(typeof window!=='undefined'&&typeof window.winrorCanPersist==='function'&&!window.winrorCanPersist()){storageReadFailures21.add(k);updateStorageWarning21();return d}
   try{
     const raw=localStorage.getItem(k);
     if(raw===null)return d;
@@ -39,15 +40,46 @@ function updateStorageWarning21(){
     }
   }catch(e){console.warn('Winror: не удалось отобразить предупреждение о хранилище')}
 }
-function store21(k,v){
+function store21(k,v,maxAge){
   if(typeof window!=='undefined'&&typeof window.winrorCanPersist==='function'&&!window.winrorCanPersist()){storageWriteFailures21.add(k);updateStorageWarning21();return false}
   if(storageReadFailures21.has(k)){updateStorageWarning21();return false}
   try{
     const serialized=JSON.stringify(v);
     if(typeof serialized!=='string')throw Error('Invalid stored value');
     localStorage.setItem(k,serialized);
+    if(maxAge!==undefined){if(typeof maxAge!=='number'||!Number.isFinite(maxAge)||maxAge<0)throw Error('Invalid maxAge');localStorage.setItem(k+':ttl',String(Date.now()+maxAge));}else localStorage.removeItem(k+':ttl');
   }catch(e){storageWriteFailures21.add(k);updateStorageWarning21();return false}
   storageWriteFailures21.delete(k);updateStorageWarning21();return true;
+}
+
+
+
+function cleanupRecordings21(maxAge){
+  if(typeof window==='undefined'||typeof indexedDB==='undefined')return;
+  if(typeof maxAge!=='number'||!Number.isFinite(maxAge)||maxAge<0)return;
+  if(typeof window.winrorCanPersist==='function'&&!window.winrorCanPersist())return;
+  const cutoff=Date.now()-maxAge;
+  const req=indexedDB.open('WinCapture98',1);
+  req.onupgradeneeded=()=>req.transaction.abort();
+  req.onsuccess=()=>{
+    const db=req.result;
+    try{
+      if(!db.objectStoreNames.contains('videos')){db.close();return;}
+      const tx=winrorWriteTransaction(db,'videos');
+      const store=tx.objectStore('videos');
+      const r=store.openCursor();
+      r.onsuccess=()=>{
+        const c=r.result;
+        if(!c)return;
+        if(c.value.id<cutoff)store.delete(c.value.id);
+        c.continue();
+      };
+      tx.oncomplete=()=>db.close();
+      tx.onerror=tx.onabort=()=>db.close();
+    }catch(e){try{db.close()}catch{};}
+  };
+  req.onerror=()=>{};
+  req.onblocked=()=>{};
 }
 
 function winrorGuardTransaction(tx){
