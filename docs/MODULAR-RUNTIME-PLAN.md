@@ -1,0 +1,11 @@
+# Modular Runtime — план #36
+База d770634368fdacff0431f1c954c72cc8c66939d9. Источники: scripts/build.cjs, scripts/release-artifacts.cjs, src/blocks.json, src/core/startup-{lock,dom,browser}.js. Статический анализ, не выполненная сборка.
+| Этап | Результат |
+| --- | --- |
+| A | ADR и инвентаризация: 48 блоков, 23 scripts, 25 styles, 15 assets; legacy core пять частей; startup три отдельных scripts |
+| B | Дополнительный генератор HTTP-кандидата вне root, standalone без изменений; проверка детерминизма и SHA-256; тесты отсутствующих/изменённых блоков |
+| C | Предзагрузка локальных блоков, проверка полного набора, сохранение ID/порядка и активация под lock; fail-closed, без повторного запуска |
+| D | Browser matrix обоих форматов, storage/origin, lifecycle, все текущие regression и ручные gates; проверка PR #32 |
+| E | После согласования способа запуска — root <=20 КиБ, dist standalone, обновление tests/packaging/docs; исключить tracked большой HTML только после доказательств |
+Пакет B–D объединять в один логический кандидат при доступности сборки. Не менять существующий CI ради кандидата; расширить проверки. Проверить все потребители index.html (tests, release, README), точный порядок CSS, ID и globals, deferred hooks, startup status и inert monitor. HTTP offline означает локальный сервер без внешней сети, не обещание PWA. Проверить относительные URL и /api без активации сервера. Измерить root, суммарные ресурсы, standalone отдельно. 
+Ограничение текущего исполнителя: GitHub API доступен; локальный checkout/Node/browser и перенос большого артефакта не подтверждены. Не объявлять B–E выполненными. #7/#18 остаются открытыми; #37/#43 зависят от #36. 
