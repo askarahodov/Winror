@@ -111,6 +111,8 @@
   w.querySelector('[data-pause]').textContent=r?.state==='paused'?'Продолжить':'Пауза';
  }
  const MAX_CAPTURE_BYTES=128*1024*1024,MAX_CAPTURE_MS=10*60*1000;
+
+ function captureUsedBytes(){let n=0;for(const v of stored.values())n+=v.size||0;for(const v of temporary.values())n+=v.blob?.size||0;return n|0}
  let handleOwner=0;
  function captureSupported(){return typeof navigator.mediaDevices?.getDisplayMedia==='function'&&typeof window.MediaRecorder==='function'&&typeof navigator.mediaDevices?.setCaptureHandleConfig==='function'&&typeof window.MediaStreamTrack?.prototype?.getCaptureHandle==='function'&&typeof globalThis.crypto?.randomUUID==='function'}
  const unsupportedCaptureMessage='CAP-105 — Браузер не поддерживает безопасное подтверждение игровой вкладки. Запись недоступна. Попробуйте актуальный Chrome или Edge. Архив записей остаётся доступен.';
@@ -160,6 +162,8 @@
   if(captureSuspended||!window.winrorCanPersist())return;
   if(!captureSupported()){status(unsupportedCaptureMessage);return}
   if(session||pending)return;if(temporary.size>0){status('CAP-122 — Сначала сохраните или удалите временную запись.');return}const token=++requestId;let stream=null;pending=true;status('Ожидание разрешения на запись вкладки Winror…');controls();
+
+  if(captureUsedBytes()>=MAX_CAPTURE_BYTES){status("CAP-122 — Лимит ресурсов записи исчерпан. Удалите старые видеозаписи.");return}
   try{
    if(!navigator.mediaDevices?.getDisplayMedia||!window.MediaRecorder)throw captureError('CAP-105','Запись вкладки недоступна в этом браузере.');
    if(handleOwner===-1||typeof navigator.mediaDevices.setCaptureHandleConfig!=='function'||typeof crypto?.randomUUID!=='function')throw captureError('CAP-121','Браузер не позволяет подтвердить выбранную вкладку. Запись отключена для защиты приватности.');
