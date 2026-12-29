@@ -57,7 +57,7 @@ async function main() {
   profile=mkdtempSync(join(tmpdir(),'winror-recovery-'));
   const options = chrome
     ? {'goog:chromeOptions':{args:['--user-data-dir='+profile,'--headless=new','--disable-dev-shm-usage','--disable-background-networking','--no-first-run','--proxy-server=http://127.0.0.1:9']}}
-    : {'moz:firefoxOptions':{args:['-headless','-profile',profile],prefs:{'network.proxy.type':1,'network.proxy.http':'127.0.0.1','network.proxy.http_port':9,'network.proxy.ssl':'127.0.0.1','network.proxy.ssl_port':9}}};
+    : {'moz:firefoxOptions':{args:['-headless','-profile',profile],prefs:{'network.proxy.type':1,'network.proxy.http':'127.0.0.1','network.proxy.http_port':9,'network.proxy.ssl':'127.0.0.1','network.proxy.ssl_port':9,'network.proxy.no_proxies_on':'localhost, 127.0.0.1'}}};
   console.log('Starting WebDriver session:',browser);
   const started = await request('POST','/session',{capabilities:{alwaysMatch:{browserName:browser,...options}}});
   session = started.sessionId;
@@ -366,6 +366,48 @@ async function main() {
     assert.deepEqual(crashRecovery,{sentinel:'persisted',files:0,downloads:0});
     console.log('PASS: recovery after abrupt browser parent termination');
   }else console.log('SKIP: abrupt process termination requires Linux CI');
+  // Serve only the generated candidate from a loopback, in-memory allowlist.
+  const files=require('../scripts/build-modular.cjs').candidate(require('node:fs').readFileSync(resolve(__dirname,'..','index.html'),'utf8'));
+  let fault='';
+  const server=require('node:http').createServer((req,res)=>{
+    const name=req.url==='/'?'index.html':req.url.slice(1);
+    if(!files.has(name)||fault==='missing'&&name==='blocks/01.js'){res.writeHead(404);res.end();return}
+    let body=files.get(name);
+    if(fault==='corrupt'&&name==='blocks/01.js')body=(body[0]==='x'?'y':'x')+body.slice(1);
+    res.writeHead(200,{'Content-Type':name.endsWith('.html')?'text/html; charset=utf-8':'application/octet-stream','Cache-Control':'no-store'});
+    res.end(body);
+  });
+  server.listen(0,'127.0.0.1');await once(server,'listening');
+  try{
+    const url='http://127.0.0.1:'+server.address().port+'/';
+    for(const mode of ['missing','corrupt','']){
+      fault=mode;
+      await cmd('/url',{url});
+      if(mode){
+        let state;
+        for(let i=0;i<100;i++){state=await startupState();if(state.message?.includes('Ошибка загрузки'))break;await delay(100)}
+        assert(state.message?.includes('Ошибка загрузки'),JSON.stringify(state));
+        assert.equal(state.manager,false);assert.equal(state.inert,true);assert.equal(state.remaining,23);
+        console.log('PASS: modular runtime rejects '+mode+' resource before activation');
+      }else{
+        await waitActive();
+        const result=await cmd('/execute/sync',{args:[],script:"return {allowed:window.winrorCanPersist(),fs:typeof window.fs98api?.list,styles:document.querySelectorAll('style').length}"});
+        assert.equal(result.allowed,true);assert.equal(result.fs,'function');assert(result.styles>=25);
+        console.log('PASS: modular HTTP runtime activation and filesystem API');
+      }
+    }
+    const owner=await request('GET','/session/'+session+'/window');
+    const other=await cmd('/window/new',{type:'tab'});
+    await cmd('/window',{handle:other.handle});await cmd('/url',{url});
+    let blocked;
+    for(let i=0;i<100;i++){blocked=await startupState();if(blocked.message?.includes('уже открыт'))break;await delay(100)}
+    assert(blocked.message?.includes('уже открыт'),JSON.stringify(blocked));
+    assert.equal(blocked.manager,false);assert.equal(blocked.inert,true);
+    await cmd('/window',{handle:owner});await request('DELETE','/session/'+session+'/window');
+    await cmd('/window',{handle:other.handle});await cmd('/refresh',{});await waitActive();
+    console.log('PASS: modular HTTP runtime exclusion and handoff');
+  }finally{await new Promise(resolve=>server.close(resolve))}
+
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{
   if(session) { try { await request('DELETE','/session/'+session); } catch(e) { console.error(e);process.exitCode=1; } }

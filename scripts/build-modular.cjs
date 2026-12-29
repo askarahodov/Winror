@@ -36,6 +36,9 @@ function candidate(html){
 }
 async function preload(entries,startup){
   const status=document.getElementById('winror-startup-status');
+  let suspended=false;
+  const suspend=()=>{suspended=true};
+  addEventListener('pagehide',suspend,{once:true,capture:true});
   try{
     if(!['http:','https:'].includes(location.protocol)||!isSecureContext||!crypto.subtle||!navigator.locks)throw Error('Unsupported modular context');
     const nodes=Array.from(document.querySelectorAll('[data-winror-resource]'));
@@ -44,7 +47,7 @@ async function preload(entries,startup){
       if(nodes[i].dataset.winrorResource!==String(i)||nodes[i].localName!==entry.kind)throw Error('Resource order');
       const url=new URL(entry.name,location.href);
       if(url.origin!==location.origin)throw Error('Resource origin');
-      const response=await fetch(url,{mode:'same-origin',credentials:'same-origin',redirect:'error',cache:'no-store'});
+      const response=await fetch(url,{mode:'same-origin',credentials:'same-origin',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)});
       if(!response.ok)throw Error('Resource unavailable');
       const bytes=await response.arrayBuffer();
       if(bytes.byteLength!==entry.bytes)throw Error('Resource length');
@@ -52,11 +55,13 @@ async function preload(entries,startup){
       if(digest!==entry.sha256)throw Error('Resource integrity');
       return new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes);
     }));
+    if(suspended)throw Error('Suspended preload');
     for(let i=0;i<nodes.length;i++){nodes[i].textContent=bodies[i];nodes[i].removeAttribute('data-winror-resource');}
     for(const source of startup){
       const script=document.createElement('script');script.textContent=source;document.body.append(script);
     }
   }catch(error){status.hidden=false;status.textContent='Ошибка загрузки Winror. Обновите страницу.';}
+  finally{removeEventListener('pagehide',suspend,true);}
 }
 if(require.main===module){
   assert.equal(process.argv.length,3,'Usage: node scripts/build-modular.cjs <new-output-directory>');
