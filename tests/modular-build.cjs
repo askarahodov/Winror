@@ -1,0 +1,11 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {candidate}=require('../scripts/build-modular.cjs');
+const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+const a=candidate(html),b=candidate(html);
+assert.deepEqual(a,b);assert.equal(a.size,49);
+assert(Buffer.byteLength(a.get('index.html'))<=20480);
+assert.equal((a.get('index.html').match(/data-winror-resource="/g)||[]).length,48);
+assert.throws(()=>candidate(html.replace('data-winror-order="0"','data-winror-order="9"')),/order/);
+assert.throws(()=>candidate(html.replace(/<style>[\s\S]*?<\/style>/,'')));
+console.log('PASS: deterministic modular candidate, shell limit, order and missing block rejection');

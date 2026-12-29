@@ -9,3 +9,6 @@
 | E | После согласования способа запуска — root <=20 КиБ, dist standalone, обновление tests/packaging/docs; исключить tracked большой HTML только после доказательств |
 Пакет B–D объединять в один логический кандидат при доступности сборки. Не менять существующий CI ради кандидата; расширить проверки. Проверить все потребители index.html (tests, release, README), точный порядок CSS, ID и globals, deferred hooks, startup status и inert monitor. HTTP offline означает локальный сервер без внешней сети, не обещание PWA. Проверить относительные URL и /api без активации сервера. Измерить root, суммарные ресурсы, standalone отдельно. 
 Ограничение текущего исполнителя: GitHub API доступен; локальный checkout/Node/browser и перенос большого артефакта не подтверждены. Не объявлять B–E выполненными. #7/#18 остаются открытыми; #37/#43 зависят от #36. 
+
+## Candidate B/C
+`node scripts/build-modular.cjs <new-output-directory>` verifies the existing standalone, extracts 48 verified blocks and generates a compact shell with SHA-256 preflight. Existing root unchanged. Candidate requires secure HTTP(S), same-origin resources, Web Locks. No browser equivalence or CSP claim; loader failure, lifecycle during fetch and startup completion need browser tests. `tests/modular-build.cjs` checks deterministic output and malformed source order/count. CI pending.
