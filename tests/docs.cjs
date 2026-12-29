@@ -9,7 +9,7 @@ try{
  const run=()=>spawnSync(process.execPath,[path.join(tmp,'scripts/check-docs.cjs')],{encoding:'utf8'});
  const fail=pattern=>{const r=run();assert.notEqual(r.status,0);assert.match(r.stderr,pattern)};
  {const result=run();assert.equal(result.status,0,result.stderr);}
- for(const p of ['AGENTS.md','docs/GITFLOW.md','.github/ISSUE_TEMPLATE/agent-task.md','.github/pull_request_template.md']){
+ for(const p of ['docs/PRODUCT.md','docs/SECURITY.md','docs/agents/README.md','docs/agents/COORDINATOR.md','docs/agents/ARCHITECTURE.md','docs/agents/DEVELOPMENT.md','docs/agents/SECURITY.md','docs/agents/QA-REVIEW.md','docs/agents/UX-CONTENT.md','docs/agents/DOCUMENTATION-RELEASE.md','docs/agents/HANDOFF.md','AGENTS.md','docs/GITFLOW.md','.github/ISSUE_TEMPLATE/agent-task.md','.github/pull_request_template.md']){
   const f=path.join(tmp,p),saved=fs.readFileSync(f);fs.unlinkSync(f);fail(/ENOENT/);fs.writeFileSync(f,saved);
  }
  const policy=path.join(tmp,'docs/adr/ADR-0009.md'),policyOriginal=fs.readFileSync(policy),registry=path.join(tmp,'docs/adr/README.md'),registryOriginal=fs.readFileSync(registry,'utf8');
