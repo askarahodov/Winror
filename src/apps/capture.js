@@ -112,6 +112,8 @@
  }
  const MAX_CAPTURE_BYTES=128*1024*1024,MAX_CAPTURE_MS=10*60*1000;
  let handleOwner=0;
+ function captureSupported(){return typeof navigator.mediaDevices?.getDisplayMedia==='function'&&typeof window.MediaRecorder==='function'&&typeof navigator.mediaDevices?.setCaptureHandleConfig==='function'&&typeof window.MediaStreamTrack?.prototype?.getCaptureHandle==='function'&&typeof globalThis.crypto?.randomUUID==='function'}
+ const unsupportedCaptureMessage='CAP-105 — Браузер не поддерживает безопасное подтверждение игровой вкладки. Запись недоступна. Попробуйте актуальный Chrome или Edge. Архив записей остаётся доступен.';
  function stopTracks(stream){for(const t of stream?.getTracks?.()||[])try{t.stop()}catch(e){}}
  function clearHandle(token){
   if(handleOwner!==token)return;
@@ -156,6 +158,7 @@
  }
  async function record(includeAudio){
   if(captureSuspended||!window.winrorCanPersist())return;
+  if(!captureSupported()){status(unsupportedCaptureMessage);return}
   if(session||pending)return;if(temporary.size>0){status('CAP-122 — Сначала сохраните или удалите временную запись.');return}const token=++requestId;let stream=null;pending=true;status('Ожидание разрешения на запись вкладки Winror…');controls();
   try{
    if(!navigator.mediaDevices?.getDisplayMedia||!window.MediaRecorder)throw captureError('CAP-105','Запись вкладки недоступна в этом браузере.');
@@ -216,6 +219,7 @@
  }
  function requestRecord(){
   if(session||pending)return;
+  if(!captureSupported()){status(unsupportedCaptureMessage);return}
   if(temporary.size>0){status('CAP-122 — Сначала скачайте и удалите временную запись.');return}
   if(promptWin?.isConnected){promptWin.style.display='block';focusWin(promptWin);return}
   if(permission==='session'){record(audioAllowed);return}
@@ -237,7 +241,7 @@
   w.querySelector('[data-start]').onclick=requestRecord;w.querySelector('[data-permissions]').onclick=openPermissions;w.querySelector('[data-stop]').onclick=stop;w.querySelector('[data-pause]').onclick=togglePause;
   const thisWin=w;w.__wrDispose=()=>{if(w===thisWin){dismissPrompt();if(session||pending)stop();releasePlayer();w=null}};
   w.querySelector('.title button:last-child').addEventListener('click',()=>{thisWin.__wrDispose?.()},{once:true});
-  status(message);controls();permissionStatus();storageHint();render();refreshCapture();return w;
+  status(captureSupported()?message:unsupportedCaptureMessage);controls();permissionStatus();storageHint();render();refreshCapture();return w;
  }
  window.winrorCapturePermissions={open:openPermissions};
  const prevLogin=login;login=function(...args){resetPermissions();return prevLogin(...args)};
