@@ -8,3 +8,5 @@ Review: correctness, architecture, readability, duplication, concurrency, errors
 
 Performance: baseline → bottleneck → hypothesis → optimize → measure again; latency, render, memory, CPU, browser resources. Не обещать улучшение без измерения.
 Результат: test matrix, evidence/commands/SHA, skipped + reason, findings, review decision, residual risks.
+
+Отдельно запущенный субагент может быть ревьюером, если не участвовал в реализации/правках кандидата и самостоятельно проверяет точный HEAD/base, требования и доказательства. Фиксировать parent/child session ID, отсутствие авторства и ограничения независимости. Один и тот же агент под разными ролями — self-review; исключение только по разрешению владельца.
