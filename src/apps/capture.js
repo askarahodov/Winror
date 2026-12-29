@@ -42,7 +42,7 @@
    const add=(name,fn)=>{const b=document.createElement('button');b.textContent=name;b.onclick=fn;actions.append(b)};
    add('Смотреть',()=>{const player=w.querySelector('video');releasePlayer();playUrl=URL.createObjectURL(v.blob);player.src=playUrl;player.onerror=()=>status('Не удалось воспроизвести запись. Попробуйте скачать видео.');player.play().catch(()=>status('Нажмите кнопку воспроизведения в плеере.'))});
    add('Скачать',()=>{const a=document.createElement('a'),u=URL.createObjectURL(v.blob);a.href=u;a.download=v.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),30000)});
-   add('Удалить',()=>{if(!confirm('Удалить эту запись из WinCapture 98?'))return;if(!stored.has(v.id)){temporary.delete(v.id);render();return}try{if(!db)throw captureError('CAP-112','Хранилище недоступно. Удаление невозможно.');const tx=db.transaction('videos','readwrite');tx.objectStore('videos').delete(v.id);tx.oncomplete=()=>{stored.delete(v.id);temporary.delete(v.id);render();window.dispatchEvent(new Event('winror-video-change'))};tx.onerror=()=>status('CAP-112 — Не удалось удалить запись.');tx.onabort=tx.onerror}catch(e){status('CAP-112 — Не удалось удалить запись.')}});
+   add('Удалить',()=>{if(!confirm('Удалить эту запись из WinCapture 98?'))return;if(!stored.has(v.id)){temporary.delete(v.id);render();return}try{if(!db)throw captureError('CAP-112','Хранилище недоступно. Удаление невозможно.');const tx=winrorWriteTransaction(db,'videos');tx.objectStore('videos').delete(v.id);tx.oncomplete=()=>{stored.delete(v.id);temporary.delete(v.id);render();window.dispatchEvent(new Event('winror-video-change'))};tx.onerror=()=>status('CAP-112 — Не удалось удалить запись.');tx.onabort=tx.onerror}catch(e){status('CAP-112 — Не удалось удалить запись.')}});
    row.append(actions);list.append(row);
   }
  }
@@ -52,14 +52,14 @@
  }
  function initStorage(){
   try{const req=indexedDB.open('WinCapture98',1);
-   req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('videos'))req.result.createObjectStore('videos',{keyPath:'id'})};
+   req.onupgradeneeded=()=>{winrorGuardTransaction(req.transaction);if(!req.result.objectStoreNames.contains('videos'))req.result.createObjectStore('videos',{keyPath:'id'})};
    req.onsuccess=()=>{db=req.result;storageState='ready';storageHint();refreshCapture()};req.onerror=storageFailed;req.onblocked=storageFailed;
   }catch(e){storageFailed()}
  }
  function saveVideo(v){
   temporary.set(v.id,v);render();
   if(!db){status('Запись завершена. Видео доступно временно — скачайте его.');return}
-  try{const tx=db.transaction('videos','readwrite');tx.objectStore('videos').put(v);
+  try{const tx=winrorWriteTransaction(db,'videos');tx.objectStore('videos').put(v);
    tx.oncomplete=()=>{stored.set(v.id,v);temporary.delete(v.id);render();window.dispatchEvent(new Event('winror-video-change'));if(!session&&!pending)status('Запись завершена и сохранена.');};
    tx.onerror=()=>{if(!session&&!pending)status('CAP-109 — Не удалось сохранить запись. Скачайте видео из списка.');render()};tx.onabort=tx.onerror;
   }catch(e){if(!session&&!pending)status('CAP-109 — Не удалось сохранить запись. Скачайте видео из списка.');}

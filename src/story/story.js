@@ -14,7 +14,7 @@
  };
  const key='winrorEndings16',known=new Set(entries.map(e=>e[0]));let collected=new Set();
  try{const a=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(a))collected=new Set(a.filter(x=>known.has(x)))}catch(e){}
- function remember(id){if(!known.has(id))return;collected.add(id);try{localStorage.setItem(key,JSON.stringify([...collected]))}catch(e){}refreshJournals()}
+ function remember(id){if(!known.has(id))return;collected.add(id);try{winrorPersistentStorage.setItem(key,JSON.stringify([...collected]))}catch(e){}refreshJournals()}
  // Migrate the latest ending from previous builds when available.
  if(state.ended&&known.has(state.ending))remember(state.ending);
  const hasAll=()=>entries.slice(0,11).every(e=>collected.has(e[0]));
@@ -37,7 +37,7 @@
   if(id==='last'){const clock=document.getElementById('clock');if(clock)clock.textContent='08:00'}
   state.ended=true;state.ending=id;remember(id);save();if(amb)amb.gain.value=0;
   let o=overlay();const entry=entries.find(x=>x[0]===id);o.classList.add('story16-ending');const head=text('h2','КОНЦОВКА '+(entries.indexOf(entry)+1)+' / '+entry[1].toUpperCase());const body=text('p',newEndings[id]);body.className='story16-text';const score=text('p','Открыто концовок: '+collected.size+' / '+entries.length);score.className='story16-score';o.append(head,body,score);
-  addAction(o,'Новая игра',()=>{try{localStorage.removeItem('archive98v10')}catch(e){}location.reload()});
+  addAction(o,'Новая игра',()=>{try{winrorPersistentStorage.removeItem('archive98v10')}catch(e){}location.reload()});
   addAction(o,'Выключить компьютер',()=>shutdown());return true
  }
  function challenge(id){
@@ -76,5 +76,6 @@
  // Keep autoplay graceful: browsers may suspend the existing audio context until the first action.
  document.addEventListener('pointerdown',()=>{if(sound&&ac?.state==='suspended')ac.resume().catch(()=>{})},{once:true});
  function autoBoot(){gate.style.display='none';boot(true)}
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',autoBoot,{once:true});else autoBoot();
+ if(typeof window.winrorDeferStartup==='function')window.winrorDeferStartup(autoBoot);
+ else if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',autoBoot,{once:true});else autoBoot();
 })();

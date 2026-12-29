@@ -15,5 +15,8 @@ for (const [, attrs, code] of scripts) {
 if (require.main === module) console.log('Syntax OK:', scripts.length);
 module.exports = id => {
   if (!sources.has(id)) throw Error('Не найден скрипт ' + id);
-  return sources.get(id);
+  const code=sources.get(id);
+  if(!/\bwinror(?:PersistentStorage|WriteTransaction|GuardTransaction)\b/.test(code))return code;
+  const storage=fs.readFileSync(path.join(__dirname,'../src/core/storage.js'),'utf8');
+  return storage+'\n'+code;
 };

@@ -94,6 +94,7 @@ const squeakSound="@@WINROR_ASSET_modem-squeak@@";
  }
  const originalLogin=login;login=function(...args){disconnect(false);modemWin=null;return originalLogin(...args)};
  const originalShutdown=shutdown;shutdown=function(...args){disconnect(false);return originalShutdown(...args)};
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install);else install();
+ if(typeof window.winrorDeferStartup==='function')window.winrorDeferStartup(install);
+ else if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install);else install();
 })();
 

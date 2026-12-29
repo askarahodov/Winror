@@ -11,7 +11,7 @@
  const pack=m=>[m.file,'bios14',m.id];
  const downloaded=m=>dl20.some(a=>a[0]===m.file&&a[1]==='bios14'&&a[2]===m.id);
  const enabled=id=>config[id]==='on';
- function save(){try{localStorage.setItem(key,JSON.stringify(config));return true}catch(e){return false}}
+ function save(){try{winrorPersistentStorage.setItem(key,JSON.stringify(config));return true}catch(e){return false}}
  function status(m){return config[m.id]==='on'?'Установлено · включено':config[m.id]==='off'?'Установлено · выключено':downloaded(m)?'Скачано':'Доступно для загрузки'}
  function htmlEl(tag,name,text){const e=document.createElement(tag);if(name)e.className=name;if(text)e.textContent=text;return e}
  function button(parent,label,fn,disabled=false){const b=htmlEl('button','',label);b.disabled=disabled;b.onclick=fn;parent.append(b);return b}

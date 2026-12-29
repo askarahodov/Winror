@@ -26,9 +26,17 @@ for(const [position,entry] of manifest.entries()){
   assert(!indices.has(entry.index),'Duplicate block index');
   assert.equal(entry.index,position,'Missing extracted block or out-of-order manifest');
   assert(typeof entry.path==='string'&&/^src\/(core|styles|story|apps)\/[a-z0-9-]+\.(css|js)$/.test(entry.path),'Invalid module path');
-  assert(!paths.has(entry.path),'Duplicate module path');
+  const parts=entry.parts===undefined?[entry.path]:entry.parts;
+  assert(Array.isArray(parts)&&parts.length>0&&parts[0]===entry.path,'Invalid module parts');
+  if(entry.parts!==undefined)assert(entry.path.endsWith('.js'),'Only scripts may have parts');
+  for(const part of parts){
+    assert(typeof part==='string'&&/^src\/(core|styles|story|apps)\/[a-z0-9-]+\.(css|js)$/.test(part),'Invalid module path');
+    assert(part.endsWith(entry.path.slice(entry.path.lastIndexOf('.'))),'Invalid part kind');
+    assert(!paths.has(part),'Duplicate module path');
+    paths.add(part);
+  }
   assert(typeof entry.open==='string'&&typeof entry.close==='string','Invalid wrapper');
-  indices.add(entry.index);paths.add(entry.path);
+  indices.add(entry.index);
 }
 const extensions={'audio/mpeg':'mp3','image/jpeg':'jpg','image/png':'png'};
 for(const entry of assets){
@@ -48,8 +56,8 @@ for(const entry of assets){
 }
 const template=readText('src/index.template.html');
 const usedAssets=new Set();
-let index=0;
-const output=template.replace(/<(script|style)\b([^>]*)>([\s\S]*?)<\/\1>/gi,(whole,kind,attrs,body)=>{
+let index=0,scriptOrder=0;
+let output=template.replace(/<(script|style)\b([^>]*)>([\s\S]*?)<\/\1>/gi,(whole,kind,attrs,body)=>{
   const position=index++,entry=manifest[position];
   assert(entry,'Unexpected inline block');
   const open=whole.slice(0,whole.indexOf('>')+1),close=whole.slice(whole.lastIndexOf('</'));
@@ -57,7 +65,7 @@ const output=template.replace(/<(script|style)\b([^>]*)>([\s\S]*?)<\/\1>/gi,(who
   assert.equal(close,entry.close,'Closing tag drift: '+entry.path);
   assert.equal(body,'@@WINROR_BLOCK_'+position+'@@','Unexpected template block marker');
   assert(entry.path.endsWith(kind.toLowerCase()==='script'?'.js':'.css'),'Wrong module kind');
-  let source=readText(entry.path);
+  let source=(entry.parts===undefined?[entry.path]:entry.parts).map(readText).join('');
   source=source.replace(/@@WINROR_ASSET_([a-z0-9-]+)@@/g,(_marker,id)=>{
     const asset=assetIds.get(id);
     assert(asset,'Unknown asset marker: '+id);
@@ -70,11 +78,25 @@ const output=template.replace(/<(script|style)\b([^>]*)>([\s\S]*?)<\/\1>/gi,(who
   });
   assert(!source.includes('@@WINROR_'),'Unresolved module marker');
   assert(!new RegExp('</'+kind+'(?=[\\s/>])','i').test(source),'Premature closing tag');
+  if(kind.toLowerCase()==='script'){
+    assert(/^<script(?: id=(?:"[a-z0-9-]+"|'[a-z0-9-]+'))?>$/i.test(open),'Unsupported classic script wrapper');
+    return open.slice(0,-1)+' type="application/x-winror" data-winror-order="'+scriptOrder+++'">'+source+close;
+  }
   return open+source+close;
 });
 assert.equal(index,manifest.length,'Missing extracted block');
 assert.equal(usedAssets.size,assetIds.size,'Unused asset entry');
 assert(!output.includes('@@WINROR_'),'Unresolved template marker');
+assert.equal(scriptOrder,23,'Unexpected runtime script count');
+const startup=['startup-lock','startup-dom','startup-browser'].map(name=>{
+  const source=readText('src/core/'+name+'.js');
+  assert(!/<\/script(?=[\s/>])/i.test(source),'Premature startup closing tag');
+  return '<script>'+source+'</script>';
+}).join('');
+assert(output.includes('<div id="monitor">'),'Missing monitor');
+output=output.replace('<div id="monitor">','<div id="winror-startup-status" role="status">Безопасный запуск Winror…</div><div id="monitor" inert>');
+assert(output.includes('</body>'),'Missing body end');
+output=output.replace('</body>',startup+'</body>');
 const result=Buffer.from(output,'utf8'),target=path.join(root,'index.html');
 const args=process.argv.slice(2);
 if(args.length===1&&args[0]==='--check'){
