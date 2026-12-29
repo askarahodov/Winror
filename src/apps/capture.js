@@ -149,7 +149,13 @@
   try{if(s.rec.state!=='inactive'){s.rec.stop();if(session===s)s.stopTimer=setTimeout(()=>discard(s,'CAP-110 — Завершение записи не подтверждено. Запись удалена.'),10000)}}catch(e){discard(s,'CAP-110 — Не удалось остановить запись. Запись удалена.')}controls();
  }
  function togglePause(){const s=session;if(!s||!checkSource(s))return;try{if(s.rec.state==='recording'){s.rec.pause();s.elapsed+=Date.now()-s.started}else if(s.rec.state==='paused'){s.rec.resume();s.started=Date.now()}tick(s)}catch(e){showError(e)}controls()}
+ let captureSuspended=false;
+ function suspendCapture(){
+  captureSuspended=true;
+  if(session)discard(session,'Запись удалена при уходе со страницы.');else if(pending)stop();
+ }
  async function record(includeAudio){
+  if(captureSuspended||!window.winrorCanPersist())return;
   if(session||pending)return;if(temporary.size>0){status('CAP-122 — Сначала сохраните или удалите временную запись.');return}const token=++requestId;let stream=null;pending=true;status('Ожидание разрешения на запись вкладки Winror…');controls();
   try{
    if(!navigator.mediaDevices?.getDisplayMedia||!window.MediaRecorder)throw captureError('CAP-105','Запись вкладки недоступна в этом браузере.');
@@ -160,7 +166,7 @@
    // Restrict ordinary origins to self. Opaque file:// contexts require wildcard; only a fresh random, short-lived handle is exposed.
    handleOwner=token;navigator.mediaDevices.setCaptureHandleConfig({handle:identity,exposeOrigin:false,permittedOrigins});
    stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:!!includeAudio,preferCurrentTab:true,selfBrowserSurface:'include',monitorTypeSurfaces:'exclude',surfaceSwitching:'exclude'});
-   if(token!==requestId){stopTracks(stream);return}
+   if(token!==requestId||captureSuspended||!window.winrorCanPersist()){stopTracks(stream);if(token===requestId){pending=false;clearHandle(token);controls()}return}
    if(!includeAudio)for(const t of stream.getAudioTracks()){t.stop();stream.removeTrack(t)}
    const track=stream.getVideoTracks()[0];
    if(!track||!verified(track,identity))throw captureError('CAP-121','Не удалось подтвердить, что выбрана именно эта вкладка Winror. Запись не начата.');
@@ -236,6 +242,7 @@
  window.winrorCapturePermissions={open:openPermissions};
  const prevLogin=login;login=function(...args){resetPermissions();return prevLogin(...args)};
  const prevShutdown=shutdown;shutdown=function(...args){resetPermissions();return prevShutdown(...args)};
+ window.addEventListener('pagehide',suspendCapture,true);
  window.addEventListener('winror-video-change',refreshCapture);
  initStorage();
  let d=document.createElement('div');d.className='ico';d.innerHTML='<b>📹</b>WinCapture 98';d.onclick=open;document.getElementById('desk').append(d);let b=document.createElement('button');b.textContent='📹 WinCapture 98';b.onclick=open;document.getElementById('menu').append(b);

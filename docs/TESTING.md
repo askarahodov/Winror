@@ -80,3 +80,5 @@ Read-only publication consumers now abort implicit IndexedDB upgrades instead of
 - Для обычных origin Capture Handle ограничен `location.origin`. В opaque `file://` контексте используется wildcard, поскольку origin сериализуется как `null`; раскрывается только случайный краткоживущий идентификатор. Межсайтовая видимость такого маркера остаётся ограничением и требует ручной проверки в отдельном профиле.
 - Лимиты ограничивают накопленные фрагменты 128 МиБ и wall-clock длительность 10 минут. Пиковое потребление памяти при сборке Blob отдельно не измерено; 128 МиБ не является гарантией максимального RSS.
 - Не активировать реальные онлайн-публикации и не записывать личные данные при ручной проверке.
+
+WinCapture lifecycle: pagehide permanently suspends capture for that document, discards active recording and cancels pending picker; late picker resolution stops returned tracks. Unit regression covers both paths. Real browser capture and peak memory remain manual acceptance gates.
