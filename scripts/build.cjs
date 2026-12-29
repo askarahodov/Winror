@@ -99,7 +99,9 @@ assert(output.includes('</body>'),'Missing body end');
 output=output.replace('</body>',startup+'</body>');
 const result=Buffer.from(output,'utf8'),target=path.join(root,'index.html');
 const args=process.argv.slice(2);
-if(args.length===1&&args[0]==='--check'){
+if(args.length===1&&args[0]==='--stdout'){
+  process.stdout.write(result);
+}else if(args.length===1&&args[0]==='--check'){
   const base=fs.readFileSync(regular('index.html'));
   if(!result.equals(base)){
     let offset=0;
@@ -120,4 +122,4 @@ if(args.length===1&&args[0]==='--check'){
     }finally{fs.rmSync(tmp,{recursive:true,force:true})}
   }
   console.log('Built index.html from '+manifest.length+' extracted modules and '+assets.length+' assets');
-}else throw Error('Usage: node scripts/build.cjs [--check]');
+}else throw Error('Usage: node scripts/build.cjs [--check|--stdout]');

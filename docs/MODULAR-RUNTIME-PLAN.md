@@ -16,3 +16,5 @@
 CI 52520601252 passed regression and standalone Chrome/Firefox; package skipped. Follow-up candidate adds bounded fetch, pagehide preflight cancellation guard, loopback HTTP smoke, missing/corrupt resource refusal and lock handoff. New CI pending; full equivalence not claimed.
 
 Security follow-up: CI 52521992216 passed modular HTTP smoke in both browsers. Bound each decoded response to exact expected bytes via streaming reader, shared abort/deadline, startup completion marker; add oversized resource refusal. Hashes protect against mismatch relative to trusted shell, not a compromised origin. Full parity, direct source generation and packaging remain open. New CI pending.
+
+Source generation: build.cjs --stdout emits validated standalone bytes without writing or reading root index.html. Modular CLI consumes this stream (32 MiB build buffer cap); existing --check/default unchanged. Regression compares source-built candidate to tracked baseline. Root switch and dist packaging remain separate gates. No local execution; CI pending.

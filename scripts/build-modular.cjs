@@ -82,10 +82,13 @@ async function preload(entries,startup){
   }catch(error){status.hidden=false;status.textContent='Ошибка загрузки Winror. Обновите страницу.';}
   finally{controller.abort();clearTimeout(deadline);removeEventListener('pagehide',suspend,true);}
 }
+function fromSources(){
+  const html=execFileSync(process.execPath,[path.join(root,'scripts/build.cjs'),'--stdout'],{maxBuffer:32*1024*1024,encoding:'utf8'});
+  return candidate(html);
+}
 if(require.main===module){
   assert.equal(process.argv.length,3,'Usage: node scripts/build-modular.cjs <new-output-directory>');
-  execFileSync(process.execPath,[path.join(root,'scripts/build.cjs'),'--check'],{stdio:'inherit'});
-  const files=candidate(fs.readFileSync(path.join(root,'index.html'),'utf8'));
+  const files=fromSources();
   const out=path.resolve(process.argv[2]);
   fs.mkdirSync(out,{mode:0o700});
   try{
@@ -94,4 +97,4 @@ if(require.main===module){
   }catch(error){fs.rmSync(out,{recursive:true,force:true});throw error;}
   console.log('Modular candidate: '+Buffer.byteLength(files.get('index.html'))+' shell bytes; '+files.size+' files');
 }
-module.exports={candidate,preload};
+module.exports={candidate,preload,fromSources};
