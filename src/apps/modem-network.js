@@ -18,7 +18,7 @@ const squeakSound="@@WINROR_ASSET_modem-squeak@@";
  }
  function requireConnection(app){if(online())return true;showError(app);return false}
  function assertOnline(){if(!online())throw Error("NET-619: "+why())}
- async function netFetch(url,opts={}){assertOnline();const c=new AbortController();activeRequests.add(c);try{const result=await fetch(url,{...opts,signal:c.signal});assertOnline();return result}finally{activeRequests.delete(c)}}
+ async function netFetch(url,{expectedContentType,...opts}={}){assertOnline();const c=new AbortController();activeRequests.add(c);try{const result=await fetch(url,{...opts,signal:c.signal});assertOnline();if(!result.ok){c.abort();throw Error("NET-619: "+result.status+" "+result.statusText)}const requested=new URL(url).origin;const responded=new URL(result.url).origin;if(responded!==requested){c.abort();throw Error("NET-619: неожиданный источник ответа "+responded+" (запрос "+requested+")")}if(expectedContentType){const ct=result.headers.get('content-type')||'';if(!ct.startsWith(expectedContentType)){c.abort();throw Error("NET-619: неверный content-type ответа "+ct+" (ожидается "+expectedContentType+")")}}return result}finally{activeRequests.delete(c)}}
  function stopSound(){if(audio){try{audio.pause();audio.currentTime=0}catch(e){}audio=null}}
  function play(src,volume=.72){stopSound();try{audio=new Audio(src);audio.volume=volume;audio.play().catch(()=>{})}catch(e){}}
  function render(){
