@@ -1,0 +1,14 @@
+#support-center{background:#ece9d8;border:1px solid #888;padding:16px;max-width:520px;max-height:75vh;overflow:auto}
+.support-panel h2,.support-panel h3{margin:0 0 10px;font-family:Tahoma,Arial,sans-serif}
+.support-faq details{border:1px solid #aaa;margin:8px 0;padding:6px}
+.support-faq summary{cursor:pointer;font-weight:bold}
+.support-faq p{margin:6px 0 0}
+.support-form label{display:block;margin:8px 0 4px;font-weight:bold}
+.support-form input,.support-form textarea{width:100%;box-sizing:border-box;padding:6px;border:1px solid #666}
+.support-form textarea{min-height:120px;resize:vertical}
+.support-form button{margin-top:10px;padding:6px 12px;cursor:pointer}
+.support-form button[type="button"]{background:#e0e0e0}
+#support-center-status{margin-top:8px;color:#006400}
+.support-form input:focus-visible,.support-form textarea:focus-visible,.support-form button:focus-visible{outline:3px solid #006400;outline-offset:2px}
+@media (max-width:620px){#support-center{max-width:95vw;padding:12px;max-height:80vh}}
+@media (max-width:680px){#support-center{width:94vw}}

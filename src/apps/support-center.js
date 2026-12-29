@@ -1,0 +1,72 @@
+(()=>{
+ 'use strict';
+ if(window.__winrorSupportCenterInstalled)return;
+ window.__winrorSupportCenterInstalled=true;
+
+ const desk=document.getElementById('desk'),menu=document.getElementById('menu');
+ if(!desk||!menu)return;
+
+ const art=(typeof appIcon==='function'?appIcon('mail'):'')||'&#9993;';
+
+ function buildPanel(){
+  return '<div class="support-panel" id="support-center">'+
+   '<div class="support-header"><h2>Центр поддержки Winror</h2></div>'+
+   '<div class="support-faq">'+
+   '<h3>Часто задаваемые вопросы</h3>'+
+   '<details><summary>Как открыть приложение?</summary><p>Нажмите ярлык на рабочем столе или выберите приложение в меню \u00abПуск\u00bb.</p></details>'+
+   '<details><summary>Где хранятся данные?</summary><p>Локально в вашем браузере (localStorage и IndexedDB). Сервер и онлайн-аккаунты не используются.</p></details>'+
+   '<details><summary>Есть ли телеметрия или автоматическая отправка?</summary><p>Нет. Обращение готовит только черновик GitHub Issue и открывает его по вашему явному действию.</p></details>'+
+   '</div>'+
+   '<div class="support-form">'+
+   '<h3>Написать в поддержку</h3>'+
+   '<form id="support-center-form" novalidate>'+
+   '<label>Тема <input name="title" required maxlength="200"></label>'+
+   '<label>Описание <textarea name="body" required maxlength="4000"></textarea></label>'+
+   '<button type="submit">Открыть черновик в GitHub Issues</button>'+
+   '<button type="button" id="support-center-cancel">Отмена</button>'+
+   '<p id="support-center-status" aria-live="polite"></p>'+
+   '</form>'+
+   '</div>'+
+   '</div>';
+ }
+
+ function openSupport(){
+  if(typeof win!=='function'){alert('Окно недоступно: функция win() не найдена.');return;}
+  const w=win('Центр поддержки',buildPanel(),'support-center');
+  const form=w&&w.querySelector('#support-center-form');
+  if(!form)return;
+  form.addEventListener('submit',(event)=>{
+   event.preventDefault();
+   const data=new FormData(form);
+   const title=String(data.get('title')||'').trim();
+   const body=String(data.get('body')||'').trim();
+   if(!title||!body)return;
+   const url='https://github.com/askarahodov/Winror/issues/new?'+new URLSearchParams({title:'[Support Center] '+title,body:'\n'+body+'\n'}).toString();
+   try{window.open(url,'_blank','noopener')}catch(error){}
+   const status=w.querySelector('#support-center-status');
+   if(status)status.textContent='Черновик открыт в новом окне браузера. Отправьте Issue вручную.';
+   form.reset();
+  });
+  w.querySelector('#support-center-cancel').addEventListener('click',()=>{w.style.display='none'});
+ }
+
+ const deskIcon=document.createElement('div');
+ deskIcon.className='ico';
+ deskIcon.dataset.base10='base:Центр поддержки';
+ deskIcon.dataset.custom10='support-center';
+ deskIcon.role='button';
+ deskIcon.tabIndex=0;
+ deskIcon.setAttribute('aria-label','Центр поддержки');
+ deskIcon.innerHTML='<b>'+art+'</b>Центр поддержки';
+ deskIcon.addEventListener('click',openSupport);
+ deskIcon.addEventListener('keydown',(event)=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openSupport();}});
+ desk.append(deskIcon);
+
+ const menuBtn=document.createElement('button');
+ menuBtn.type='button';
+ menuBtn.setAttribute('aria-label','Центр поддержки');
+ menuBtn.textContent='Центр поддержки';
+ menuBtn.addEventListener('click',openSupport);
+ menuBtn.addEventListener('keydown',(event)=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openSupport();}});
+ menu.append(menuBtn);
+})();

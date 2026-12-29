@@ -87,7 +87,7 @@ let output=template.replace(/<(script|style)\b([^>]*)>([\s\S]*?)<\/\1>/gi,(whole
 assert.equal(index,manifest.length,'Missing extracted block');
 assert.equal(usedAssets.size,assetIds.size,'Unused asset entry');
 assert(!output.includes('@@WINROR_'),'Unresolved template marker');
-assert.equal(scriptOrder,23,'Unexpected runtime script count');
+assert.equal(scriptOrder,24,'Unexpected runtime script count');
 const startup=['startup-lock','startup-dom','startup-browser'].map(name=>{
   const source=readText('src/core/'+name+'.js');
   assert(!/<\/script(?=[\s/>])/i.test(source),'Premature startup closing tag');
