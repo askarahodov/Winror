@@ -11,7 +11,7 @@
 | camera.missing | PLAN_04.TXT | Нет кабеля/кабинет закрашен | L05, FRAME_0317.TXT | III |
 | camera.zero | CHANNEL_00.TXT | Резервный канал после сбоя | L13 | III |
 | line.future | DIAL.LOG | Ответ в 03:18 | CALLER.TXT, L15 | IV |
-| line.duplicate | L12 | Письмо пришло дважды | L07/L15 | IV |
+| line.duplicate | L12 | Мама сообщает о двух доставках | DAY_08.TXT: сходство писем, не подтверждение доставки; L07/L15 только контекст | IV |
 | sector.zero | SECTOR_MAP.TXT | Резерв 0000 | L10, DAY_09.TXT | V |
 | morning | MORNING.TXT | 18.11 08:00 | L16, MESSAGE.TXT | V |
 
