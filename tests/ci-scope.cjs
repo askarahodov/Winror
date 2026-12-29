@@ -1,0 +1,12 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {docsOnly,classify}=require('../scripts/ci-scope.cjs');
+assert.equal(docsOnly(['docs/TESTING.md']),true);
+for(const paths of [[],['README.md'],['docs/x.js'],['docs/../x.md'],['docs/a.md','src/core/storage.js'],['.github/workflows/ci.yml']])assert.equal(docsOnly(paths),false);
+const env={EVENT:'pull_request',BASE:'a'.repeat(40)};
+assert.equal(classify(env,()=> 'docs/a.md\0docs/b.md\0'),true);
+assert.equal(classify(env,()=> 'docs/a.md\0index.html\0'),false);
+assert.equal(classify(env,()=>{throw Error('missing base')}),false);
+assert.equal(classify({...env,EVENT:'workflow_dispatch'},()=> 'docs/a.md\0'),false);
+assert.equal(classify({...env,BASE:'0'.repeat(40)},()=> 'docs/a.md\0'),false);
+console.log('PASS: conservative CI scope classification');
