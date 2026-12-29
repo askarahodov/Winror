@@ -50,6 +50,7 @@
  function storageFailed(){storageState='unavailable';storageHint()}
  function metadata(v){return {id:v.id,name:v.name,size:v.blob.size}}
  function refreshCapture(){
+  if(typeof window!=='undefined'&&typeof window.winrorCanPersist==='function'&&!window.winrorCanPersist()){status('CAP-121 — Приватность приостановлена. Запись недоступна.');return}
   if(!db)return;const token=++refreshToken;
   try{const next=new Map(),tx=db.transaction('videos','readonly'),r=tx.objectStore('videos').openCursor();
    r.onsuccess=()=>{const c=r.result;if(!c)return;const v=c.value;if(v?.blob instanceof Blob)next.set(v.id,metadata(v));c.continue()};
@@ -58,6 +59,7 @@
   }catch(e){storageFailed()}
  }
  async function readVideo(id){
+  if(typeof window!=='undefined'&&typeof window.winrorCanPersist==='function'&&!window.winrorCanPersist()){status('CAP-121 — Приватность приостановлена. Запись недоступна.');return}
   if(saving.has(id)||deleting.has(id))return null;
   if(temporary.has(id))return temporary.get(id);
   if(!db||!stored.has(id))return null;
