@@ -3,30 +3,31 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),asse
 const source=fs.readFileSync(path.join(__dirname,'..','src/apps/capture.js'),'utf8');
 const start=source.indexOf(' const MAX_CAPTURE_BYTES='),end=source.indexOf('  function permissionStatus()',start);
 assert(start>=0&&end>start,'Capture lifecycle missing');
-function fixture({surface='browser',match=true,unsupported=false,deferred=false,origin='https://winror.test'}={}){
- let handle='',clock=1000,resolvePicker;
+function fixture({surface='browser',match=true,unsupported=false,missingTrackAPI=false,deferred=false,origin='https://winror.test'}={}){
+ let handle='',clock=1000,resolvePicker,pickerCalls=0;
  const statuses=[],saved=[],configs=[],tracks=[],recorders=[];
  const temporary=new Map(),timers=new Map();let timerId=0;
  const track={readyState:'live',getSettings:()=>({displaySurface:surface}),getCaptureHandle:()=>({handle:match?handle:'foreign'}),stop(){this.readyState='ended'}};
  const audio={readyState:'live',stop(){this.readyState='ended'}};
  tracks.push(track,audio);
  const stream={getTracks:()=>tracks.slice(),getVideoTracks:()=>[track],getAudioTracks:()=>tracks.filter(t=>t===audio),removeTrack:t=>tracks.splice(tracks.indexOf(t),1)};
- const media={getDisplayMedia:()=>deferred?new Promise(r=>resolvePicker=r):Promise.resolve(stream)};
+ const media={getDisplayMedia:()=>{pickerCalls++;return deferred?new Promise(r=>resolvePicker=r):Promise.resolve(stream)}};
  if(!unsupported)media.setCaptureHandleConfig=c=>{configs.push(c);handle=c.handle};
  class Recorder{
   constructor(){this.state='inactive';recorders.push(this)}
   start(){this.state='recording'} pause(){this.state='paused'} resume(){this.state='recording'}
   stop(){this.state='inactive'}
  }
- const ctx=vm.createContext({location:{origin},navigator:{mediaDevices:media},window:{MediaRecorder:Recorder,winrorCanPersist:()=>true},MediaRecorder:Recorder,crypto:{randomUUID:()=> 'fresh-random-handle'},Date:class extends Date{static now(){return clock}},Blob,session:null,pending:false,requestId:0,status:t=>statuses.push(t),controls(){},render(){},temporary,saveVideo:v=>{saved.push(v);temporary.set(v.id,v)},captureError:(c,t)=>Object.assign(new Error(t),{wrCode:c}),showError:e=>statuses.push(e.wrCode),setInterval:()=>1,clearInterval(){},setTimeout:fn=>{timers.set(++timerId,fn);return timerId},clearTimeout:id=>timers.delete(id)});
+ const ctx=vm.createContext({location:{origin},navigator:{mediaDevices:media},window:{MediaRecorder:Recorder,MediaStreamTrack:missingTrackAPI?undefined:{prototype:{getCaptureHandle(){}}},winrorCanPersist:()=>true},MediaRecorder:Recorder,crypto:{randomUUID:()=> 'fresh-random-handle'},Date:class extends Date{static now(){return clock}},Blob,session:null,pending:false,requestId:0,status:t=>statuses.push(t),controls(){},render(){},temporary,saveVideo:v=>{saved.push(v);temporary.set(v.id,v)},captureError:(c,t)=>Object.assign(new Error(t),{wrCode:c}),showError:e=>statuses.push(e.wrCode),setInterval:()=>1,clearInterval(){},setTimeout:fn=>{timers.set(++timerId,fn);return timerId},clearTimeout:id=>timers.delete(id)});
  vm.runInContext(source.slice(start,end)+'\n globalThis.inspect=()=>({session,pending,handleOwner});globalThis.advance=()=>tick(session);',ctx);
- return {ctx,track,audio,stream,statuses,saved,configs,recorders,temporary,timers,resolve:()=>resolvePicker(stream),advance:ms=>{clock+=ms;ctx.advance()}};
+ return {pickerCalls:()=>pickerCalls,ctx,track,audio,stream,statuses,saved,configs,recorders,temporary,timers,resolve:()=>resolvePicker(stream),advance:ms=>{clock+=ms;ctx.advance()}};
 }
 (async()=>{
  for(const opts of [{surface:'monitor'},{match:false},{unsupported:true}]){
   const f=fixture(opts);await f.ctx.record(false);assert.equal(f.recorders.length,0);assert.equal(f.saved.length,0);assert.equal(f.ctx.inspect().pending,false);
   if(!opts.unsupported){assert.equal(f.track.readyState,'ended');assert.equal(f.configs.at(-1).handle,'')}
  }
+ for(const opts of [{unsupported:true},{missingTrackAPI:true}]){const f=fixture(opts);await f.ctx.record(false);assert.equal(f.pickerCalls(),0);assert.equal(f.configs.length,0);assert.match(f.statuses.at(-1),/CAP-105/);assert.equal(f.ctx.inspect().pending,false)}
  const scoped=fixture();await scoped.ctx.record(false);assert.deepEqual(Array.from(scoped.configs[0].permittedOrigins),['https://winror.test']);scoped.ctx.stop();scoped.recorders[0].onstop();
  const opaque=fixture({origin:'null'});await opaque.ctx.record(false);assert.deepEqual(Array.from(opaque.configs[0].permittedOrigins),['*']);opaque.ctx.stop();opaque.recorders[0].onstop();
  const cancelled=fixture({deferred:true});const pending=cancelled.ctx.record(false);cancelled.ctx.stop();assert.equal(cancelled.configs.at(-1).handle,'');cancelled.resolve();await pending;assert.equal(cancelled.track.readyState,'ended');assert.equal(cancelled.recorders.length,0);
