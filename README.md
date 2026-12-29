@@ -37,5 +37,6 @@
 - [Устройство проекта](docs/ARCHITECTURE.md) и [проверка сборки](docs/TESTING.md)
 - [Открытые задачи](https://github.com/askarahodov/Winror/issues) и [правила работы](CONTRIBUTING.md)
 - [История версий](CHANGELOG.md)
+- [Инструкции агентам](AGENTS.md) и [мультиагентный GitFlow](docs/GITFLOW.md)
 
 Ветка main содержит настольную версию. Сравнение с отдельной мобильной сборкой отслеживается в [задаче #3](https://github.com/askarahodov/Winror/issues/3).
