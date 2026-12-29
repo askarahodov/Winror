@@ -6,7 +6,7 @@ assert(start>=0&&end>start,'Capture lifecycle missing');
 function fixture({surface='browser',match=true,unsupported=false,missingTrackAPI=false,deferred=false,origin='https://winror.test'}={}){
  let handle='',clock=1000,resolvePicker,pickerCalls=0;
  const statuses=[],saved=[],configs=[],tracks=[],recorders=[];
- const temporary=new Map(),stored=new Map(),timers=new Map();let timerId=0;
+ const temporary=new Map(),timers=new Map();let timerId=0;
  const track={readyState:'live',getSettings:()=>({displaySurface:surface}),getCaptureHandle:()=>({handle:match?handle:'foreign'}),stop(){this.readyState='ended'}};
  const audio={readyState:'live',stop(){this.readyState='ended'}};
  tracks.push(track,audio);
@@ -18,7 +18,7 @@ function fixture({surface='browser',match=true,unsupported=false,missingTrackAPI
   start(){this.state='recording'} pause(){this.state='paused'} resume(){this.state='recording'}
   stop(){this.state='inactive'}
  }
- const ctx=vm.createContext({location:{origin},navigator:{mediaDevices:media},window:{MediaRecorder:Recorder,MediaStreamTrack:missingTrackAPI?undefined:{prototype:{getCaptureHandle(){}}},winrorCanPersist:()=>true},MediaRecorder:Recorder,crypto:{randomUUID:()=> 'fresh-random-handle'},Date:class extends Date{static now(){return clock}},Blob,session:null,pending:false,requestId:0,status:t=>statuses.push(t),controls(){},render(){},stored,temporary,saveVideo:v=>{saved.push(v);temporary.set(v.id,v)},captureError:(c,t)=>Object.assign(new Error(t),{wrCode:c}),showError:e=>statuses.push(e.wrCode),setInterval:()=>1,clearInterval(){},setTimeout:fn=>{timers.set(++timerId,fn);return timerId},clearTimeout:id=>timers.delete(id)});
+ const ctx=vm.createContext({location:{origin},navigator:{mediaDevices:media},window:{MediaRecorder:Recorder,MediaStreamTrack:missingTrackAPI?undefined:{prototype:{getCaptureHandle(){}}},winrorCanPersist:()=>true},MediaRecorder:Recorder,crypto:{randomUUID:()=> 'fresh-random-handle'},Date:class extends Date{static now(){return clock}},Blob,session:null,pending:false,requestId:0,status:t=>statuses.push(t),controls(){},render(){},temporary,saveVideo:v=>{saved.push(v);temporary.set(v.id,v)},captureError:(c,t)=>Object.assign(new Error(t),{wrCode:c}),showError:e=>statuses.push(e.wrCode),setInterval:()=>1,clearInterval(){},setTimeout:fn=>{timers.set(++timerId,fn);return timerId},clearTimeout:id=>timers.delete(id)});
  vm.runInContext(source.slice(start,end)+'\n globalThis.inspect=()=>({session,pending,handleOwner});globalThis.advance=()=>tick(session);',ctx);
  return {pickerCalls:()=>pickerCalls,ctx,track,audio,stream,statuses,saved,configs,recorders,temporary,timers,resolve:()=>resolvePicker(stream),advance:ms=>{clock+=ms;ctx.advance()}};
 }

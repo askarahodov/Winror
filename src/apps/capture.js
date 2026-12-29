@@ -50,7 +50,6 @@
  function storageFailed(){storageState='unavailable';storageHint()}
  function metadata(v){return {id:v.id,name:v.name,size:v.blob.size}}
  function refreshCapture(){
-  if(typeof window!=='undefined'&&typeof window.winrorCanPersist==='function'&&!window.winrorCanPersist()){status('CAP-121 — Приватность приостановлена. Запись недоступна.');return}
   if(!db)return;const token=++refreshToken;
   try{const next=new Map(),tx=db.transaction('videos','readonly'),r=tx.objectStore('videos').openCursor();
    r.onsuccess=()=>{const c=r.result;if(!c)return;const v=c.value;if(v?.blob instanceof Blob)next.set(v.id,metadata(v));c.continue()};
@@ -59,7 +58,6 @@
   }catch(e){storageFailed()}
  }
  async function readVideo(id){
-  if(typeof window!=='undefined'&&typeof window.winrorCanPersist==='function'&&!window.winrorCanPersist()){status('CAP-121 — Приватность приостановлена. Запись недоступна.');return}
   if(saving.has(id)||deleting.has(id))return null;
   if(temporary.has(id))return temporary.get(id);
   if(!db||!stored.has(id))return null;
@@ -113,8 +111,6 @@
   w.querySelector('[data-pause]').textContent=r?.state==='paused'?'Продолжить':'Пауза';
  }
  const MAX_CAPTURE_BYTES=128*1024*1024,MAX_CAPTURE_MS=10*60*1000;
-
- function captureUsedBytes(){let n=0;for(const v of stored.values())n+=v.size||0;for(const v of temporary.values())n+=v.blob?.size||0;return n|0}
  let handleOwner=0;
  function captureSupported(){return typeof navigator.mediaDevices?.getDisplayMedia==='function'&&typeof window.MediaRecorder==='function'&&typeof navigator.mediaDevices?.setCaptureHandleConfig==='function'&&typeof window.MediaStreamTrack?.prototype?.getCaptureHandle==='function'&&typeof globalThis.crypto?.randomUUID==='function'}
  const unsupportedCaptureMessage='CAP-105 — Браузер не поддерживает безопасное подтверждение игровой вкладки. Запись недоступна. Попробуйте актуальный Chrome или Edge. Архив записей остаётся доступен.';
@@ -164,8 +160,6 @@
   if(captureSuspended||!window.winrorCanPersist())return;
   if(!captureSupported()){status(unsupportedCaptureMessage);return}
   if(session||pending)return;if(temporary.size>0){status('CAP-122 — Сначала сохраните или удалите временную запись.');return}const token=++requestId;let stream=null;pending=true;status('Ожидание разрешения на запись вкладки Winror…');controls();
-
-  if(captureUsedBytes()>=MAX_CAPTURE_BYTES){status("CAP-122 — Лимит ресурсов записи исчерпан. Удалите старые видеозаписи.");return}
   try{
    if(!navigator.mediaDevices?.getDisplayMedia||!window.MediaRecorder)throw captureError('CAP-105','Запись вкладки недоступна в этом браузере.');
    if(handleOwner===-1||typeof navigator.mediaDevices.setCaptureHandleConfig!=='function'||typeof crypto?.randomUUID!=='function')throw captureError('CAP-121','Браузер не позволяет подтвердить выбранную вкладку. Запись отключена для защиты приватности.');
@@ -256,12 +250,5 @@
  window.addEventListener('winror-video-change',refreshCapture);
  initStorage();
  let d=document.createElement('div');d.className='ico';d.innerHTML='<b>📹</b>WinCapture 98';d.onclick=open;document.getElementById('desk').append(d);let b=document.createElement('button');b.textContent='📹 WinCapture 98';b.onclick=open;document.getElementById('menu').append(b);
-
-function ensureUnloadCleanup(){
-  window.addEventListener('beforeunload', ()=>suspendCapture(), {once:true, capture:true});
-  window.addEventListener('unload', ()=>suspendCapture(), {once:true, capture:true});
-}
-// call once at module init
-ensureUnloadCleanup();
 })();
 
