@@ -111,7 +111,6 @@
   w.querySelector('[data-pause]').textContent=r?.state==='paused'?'Продолжить':'Пауза';
  }
  const MAX_CAPTURE_BYTES=128*1024*1024,MAX_CAPTURE_MS=10*60*1000;
- const WINROR_TRUSTED_ORIGINS=[]; // Opaque file:// contexts get no wildcard — only a fresh random short-lived handle is exposed.
  let handleOwner=0;
  function captureSupported(){return typeof navigator.mediaDevices?.getDisplayMedia==='function'&&typeof window.MediaRecorder==='function'&&typeof navigator.mediaDevices?.setCaptureHandleConfig==='function'&&typeof window.MediaStreamTrack?.prototype?.getCaptureHandle==='function'&&typeof globalThis.crypto?.randomUUID==='function'}
  const unsupportedCaptureMessage='CAP-105 — Браузер не поддерживает безопасное подтверждение игровой вкладки. Запись недоступна. Попробуйте актуальный Chrome или Edge. Архив записей остаётся доступен.';
@@ -164,11 +163,11 @@
   try{
    if(!navigator.mediaDevices?.getDisplayMedia||!window.MediaRecorder)throw captureError('CAP-105','Запись вкладки недоступна в этом браузере.');
    if(handleOwner===-1||typeof navigator.mediaDevices.setCaptureHandleConfig!=='function'||typeof crypto?.randomUUID!=='function')throw captureError('CAP-121','Браузер не позволяет подтвердить выбранную вкладку. Запись отключена для защиты приватности.');
-   const identity=crypto.randomUUID();
-   // file: contexts may have opaque origins. Expose only a fresh random handle, never origin or user data.
-    const origin=location.origin;const permittedOrigins=origin&&origin!=='null'?[origin]:WINROR_TRUSTED_ORIGINS;
-    // Restrict ordinary origins to self. Opaque file:// contexts use empty allowlist (no wildcard).
-   handleOwner=token;navigator.mediaDevices.setCaptureHandleConfig({handle:identity,exposeOrigin:false,permittedOrigins});
+    const identity=crypto.randomUUID();
+    // file:// opaque origins (location.origin==='null') get wildcard ['*'] so Capture Handle works; non-opaque origins stay scoped to [origin].
+    // Privacy stays intact via a fresh random UUID handle + exposeOrigin:false. Residual F-002 risk: any capturing origin may read the handle.
+     const origin=location.origin;const permittedOrigins=origin&&origin!=='null'?[origin]:['*'];
+    handleOwner=token;navigator.mediaDevices.setCaptureHandleConfig({handle:identity,exposeOrigin:false,permittedOrigins});
    stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:!!includeAudio,preferCurrentTab:true,selfBrowserSurface:'include',monitorTypeSurfaces:'exclude',surfaceSwitching:'exclude'});
    if(token!==requestId||captureSuspended||!window.winrorCanPersist()){stopTracks(stream);if(token===requestId){pending=false;clearHandle(token);controls()}return}
    if(!includeAudio)for(const t of stream.getAudioTracks()){t.stop();stream.removeTrack(t)}

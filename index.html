@@ -136,12 +136,17 @@ const winrorPersistentStorage=new Proxy(Object.create(null),{
 });
 function validateStoredValue(shape,value){
   if(Array.isArray(shape)){
-    if(!Array.isArray(value)||value.length!==shape.length)return false;
+    if(!Array.isArray(value))return false;
+    if(shape.length===0)return true;
+    if(value.length!==shape.length)return false;
     return shape.every((s,i)=>validateStoredValue(s,value[i]));
   }
   if(shape&&typeof shape==='object'){
     if(!value||typeof value!=='object'||Array.isArray(value))return false;
-    return Object.keys(shape).every(key=>Object.hasOwn(value,key)&&validateStoredValue(shape[key],value[key]));
+    return Object.keys(shape).every(key=>{
+      if(!Object.hasOwn(value,key))return true;
+      return validateStoredValue(shape[key],value[key]);
+    });
   }
   return typeof value===typeof shape;
 }
@@ -512,7 +517,6 @@ window.fs98api={roots,registerDownload,extractBatch,findArchive:(archiveId,id)=>
   w.querySelector('[data-pause]').textContent=r?.state==='paused'?'Продолжить':'Пауза';
  }
  const MAX_CAPTURE_BYTES=128*1024*1024,MAX_CAPTURE_MS=10*60*1000;
- const WINROR_TRUSTED_ORIGINS=[]; // Opaque file:// contexts get no wildcard — only a fresh random short-lived handle is exposed.
  let handleOwner=0;
  function captureSupported(){return typeof navigator.mediaDevices?.getDisplayMedia==='function'&&typeof window.MediaRecorder==='function'&&typeof navigator.mediaDevices?.setCaptureHandleConfig==='function'&&typeof window.MediaStreamTrack?.prototype?.getCaptureHandle==='function'&&typeof globalThis.crypto?.randomUUID==='function'}
  const unsupportedCaptureMessage='CAP-105 — Браузер не поддерживает безопасное подтверждение игровой вкладки. Запись недоступна. Попробуйте актуальный Chrome или Edge. Архив записей остаётся доступен.';
@@ -565,11 +569,11 @@ window.fs98api={roots,registerDownload,extractBatch,findArchive:(archiveId,id)=>
   try{
    if(!navigator.mediaDevices?.getDisplayMedia||!window.MediaRecorder)throw captureError('CAP-105','Запись вкладки недоступна в этом браузере.');
    if(handleOwner===-1||typeof navigator.mediaDevices.setCaptureHandleConfig!=='function'||typeof crypto?.randomUUID!=='function')throw captureError('CAP-121','Браузер не позволяет подтвердить выбранную вкладку. Запись отключена для защиты приватности.');
-   const identity=crypto.randomUUID();
-   // file: contexts may have opaque origins. Expose only a fresh random handle, never origin or user data.
-    const origin=location.origin;const permittedOrigins=origin&&origin!=='null'?[origin]:WINROR_TRUSTED_ORIGINS;
-    // Restrict ordinary origins to self. Opaque file:// contexts use empty allowlist (no wildcard).
-   handleOwner=token;navigator.mediaDevices.setCaptureHandleConfig({handle:identity,exposeOrigin:false,permittedOrigins});
+    const identity=crypto.randomUUID();
+    // file:// opaque origins (location.origin==='null') get wildcard ['*'] so Capture Handle works; non-opaque origins stay scoped to [origin].
+    // Privacy stays intact via a fresh random UUID handle + exposeOrigin:false. Residual F-002 risk: any capturing origin may read the handle.
+     const origin=location.origin;const permittedOrigins=origin&&origin!=='null'?[origin]:['*'];
+    handleOwner=token;navigator.mediaDevices.setCaptureHandleConfig({handle:identity,exposeOrigin:false,permittedOrigins});
    stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:!!includeAudio,preferCurrentTab:true,selfBrowserSurface:'include',monitorTypeSurfaces:'exclude',surfaceSwitching:'exclude'});
    if(token!==requestId||captureSuspended||!window.winrorCanPersist()){stopTracks(stream);if(token===requestId){pending=false;clearHandle(token);controls()}return}
    if(!includeAudio)for(const t of stream.getAudioTracks()){t.stop();stream.removeTrack(t)}
@@ -869,7 +873,7 @@ const squeakSound="data:audio/mpeg;base64,SUQzAwAAAABvdlRZRVIAAAAFAAAAMjAyNFRJVD
  }
  function requireConnection(app){if(online())return true;showError(app);return false}
  function assertOnline(){if(!online())throw Error("NET-619: "+why())}
- async function netFetch(url,{expectedContentType,...opts}={}){assertOnline();const c=new AbortController();activeRequests.add(c);try{const result=await fetch(url,{...opts,signal:c.signal});assertOnline();if(!result.ok){c.abort();throw Error("NET-619: "+result.status+" "+result.statusText)}const requested=new URL(url).origin;const responded=new URL(result.url).origin;if(responded!==requested){c.abort();throw Error("NET-619: неожиданный источник ответа "+responded+" (запрос "+requested+")")}if(expectedContentType){const ct=result.headers.get('content-type')||'';if(!ct.startsWith(expectedContentType)){c.abort();throw Error("NET-619: неверный content-type ответа "+ct+" (ожидается "+expectedContentType+")")}}return result}finally{activeRequests.delete(c)}}
+ async function netFetch(url,{expectedContentType,...opts}={}){assertOnline();const c=new AbortController();activeRequests.add(c);try{const result=await fetch(url,{...opts,signal:c.signal});assertOnline();if(!result.ok){c.abort();throw Error("NET-619: "+result.status+" "+result.statusText)}const requested=new URL(url, location.href).origin;const responded=new URL(result.url).origin;if(responded!==requested){c.abort();throw Error("NET-619: неожиданный источник ответа "+responded+" (запрос "+requested+")")}if(expectedContentType){const ct=result.headers.get('content-type')||'';if(!ct.startsWith(expectedContentType)){c.abort();throw Error("NET-619: неверный content-type ответа "+ct+" (ожидается "+expectedContentType+")")}}return result}finally{activeRequests.delete(c)}}
  function stopSound(){if(audio){try{audio.pause();audio.currentTime=0}catch(e){}audio=null}}
  function play(src,volume=.72){stopSound();try{audio=new Audio(src);audio.volume=volume;audio.play().catch(()=>{})}catch(e){}}
  function render(){
