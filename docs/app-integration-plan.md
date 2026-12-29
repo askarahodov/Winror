@@ -26,6 +26,10 @@
 - `src/apps/support-center.js` — логика ярлыка и окна; IIFE, `'use strict'`, guard `window.__winrorSupportCenterInstalled`.
 - `src/styles/support-center.css` — стили панели, адаптив (`@media (max-width:620px)` / `680px`), фокус-стили.
 - `src/blocks.json` — добавить 2 записи в конец (48→50), сохранив существующий порядок и формат `{index, path, open, close}`; новые индексы 48 и 49.
+- `src/index.template.html` — **обязательно** добавить парные маркеры `@@WINROR_BLOCK_48@@` / `@@WINROR_BLOCK_49@@` (стиль/скрипт). Ассемблер идёт по тегу `<script|style>` шаблона и сверяет позицию с `manifest[position]`; без маркеров `assert(entry)` упадёт с `Unexpected inline block`, либо `assert.equal(body,'@@WINROR_BLOCK_'+position+'@@')` — с `Unexpected template block marker` (см. §3.6).
+- `scripts/build.cjs` — **обязательно** обновить `assert.equal(scriptOrder,23,'Unexpected runtime script count')`: новый app-скрипт поднимает число classic-скриптов до 24. Не заменять проверку на «любое число» — сохранить точный assert с новым значением 24 (fail-closed).
+- `src/core/startup-browser.js` — **обязательно** обновить вызов `window.winrorStartupDOM.activate(document,23)` на `24`, иначе startup-dom отклонит блоки (`Invalid runtime block count`) и приложение не активируется. Не ослаблять проверку порядка/количества в `startup-dom.js`.
+- `tests/startup-dom.cjs` — обновить ожидание `equal(count,23)` в browser-coordinator фикстуре (строка ~32) на 24; остальные проверки (`Invalid runtime block count`, `Invalid runtime block order`, отказ после incomplete activation, suspension/reload) сохранить без ослабления.
 - `index.html` — только пересборка `node scripts/build.cjs`, не ручное редактирование.
 - `support.html` — оставить как необязательную автономную страницу или вывести из runtime-поставки решением координатора; ссылка из панели на неё не обязательна.
 - `docs/SUPPORT.md` — перенести/актуализировать текст под develop-структуру (без заявления, что ярлык уже подключён до фактической интеграции).
@@ -39,15 +43,16 @@
 
 ### 3.3 Тесты и проверки
 
-- Переработать `tests/support-center.cjs` под develop: проверять `index.html` (наличие блока и ярлыка), `src/blocks.json` (2 новых блока), `support.html` при сохранении, отсутствие сетевых вызовов, `maxlength`, media query, синтаксис скрипта.
+- Переработать `tests/support-center.cjs` под develop: проверять `index.html` (наличие блока и ярлыка), `src/blocks.json` (2 новых блока), `src/index.template.html` (маркеры `@@WINROR_BLOCK_48@@`/`@@WINROR_BLOCK_49@@`), `support.html` при сохранении, отсутствие сетевых вызовов, `maxlength`, media query, синтаксис скрипта.
 - Добавить набор `support-center` в список `tests/run.cjs` **без удаления** существующих наборов и без удаления вызовов `check-docs.cjs`/`docs.cjs`.
+- Обновить regression coverage под новое число блоков (24): `tests/startup-dom.cjs` (`activate(doc,count)` → 24), при необходимости `tests/build.cjs` (негативные кейсы `Unexpected runtime script count`/`Missing extracted block` уже покрывают drift; не ослаблять), `tests/source.cjs` (число блоков/порядок). Проверить отсутствие других жёстких ожиданий `23` в тестах (`grep -n "23" tests/`).
 - Обязательные гейты после изменения исходников: `node scripts/build.cjs`, `node scripts/build.cjs --check`, `node tests/build.cjs`, `node tests/run.cjs`; для документации — `node scripts/check-docs.cjs` (и `node tests/docs.cjs` при изменении gate).
-- Ручная браузерная проверка ПК/телефона (реальный браузер, не мок): ярлык виден, окно открывается, FAQ офлайн, сетевых запросов нет, вёрстка не ломается на узком экране, `file://` работает.
+- Ручная браузерная проверка ПК/телефона (реальный браузер, не мок): ярлык виден, окно открывается, FAQ офлайн, сетевых запросов нет, вёрстка не ломается на узком экране, `file://` работает; startup-lock/fail-closed не обойдён.
 
 ### 3.4 Порядок работ и зависимости
 
 1. Координатор ретаргетит/пересоздаёт PR от `develop` либо принимает новый PR от актуального `origin/develop`; PR #32 в текущем виде не мержить.
-2. Отдельный claim на реализацию (write scope `src/apps/support-center.js`, `src/styles/support-center.css`, `src/blocks.json`, `tests/support-center.cjs`, `tests/run.cjs`, `docs/SUPPORT.md`, пересборка `index.html`). `src/blocks.json` — эксклюзивное владение (GitFlow §5).
+2. Отдельный claim на реализацию (write scope `src/apps/support-center.js`, `src/styles/support-center.css`, `src/blocks.json`, `src/index.template.html`, `scripts/build.cjs`, `src/core/startup-browser.js`, `tests/support-center.cjs`, `tests/startup-dom.cjs`, `tests/run.cjs`, `docs/SUPPORT.md`, пересборка `index.html`). `src/blocks.json` и `src/index.template.html` — эксклюзивное владение (GitFlow §5); `scripts/build.cjs` и `tests/run.cjs` — общая инфраструктура, отдельный согласованный порядок.
 3. Реализация, пересборка, scoped-тесты, независимый review (не автор), security review для сетевой формы/GitHub URL.
 4. Интегратор: merge в develop с expected HEAD SHA, проверка post-merge CI фактического merge SHA; Issue #31 закрывать вручную после выполнения ручных критериев.
 
@@ -56,12 +61,21 @@
 - [ ] Ярлык «Центр поддержки» появляется на `#desk` в ПК- и мобильной раскладке и открывает окно через `win()`.
 - [ ] FAQ доступен офлайн; форма не отправляет данные автоматически и не собирает телеметрию.
 - [ ] `node scripts/build.cjs --check`, `node tests/build.cjs`, `node tests/run.cjs`, `node scripts/check-docs.cjs` — PASS; набор `support-center` включён, существующие наборы сохранены.
+- [ ] `scriptOrder` в `scripts/build.cjs` и аргумент `activate(document, N)` в `src/core/startup-browser.js` согласованы с фактическим числом classic-скриптов (24); fail-closed проверки не ослаблены.
 - [ ] Ручная проверка ПК/телефона зафиксирована в Issue #31 с версией/ОС/браузером.
 - [ ] CI зелёный на PR в develop и на фактическом merge SHA.
 
+### 3.6 Связанные контракты сборки и запуска (учёт P2 finding Codex в PR #107)
+
+- `scripts/build.cjs`: `assert.equal(scriptOrder,23,'Unexpected runtime script count')` — жёсткий контракт числа classic-скриптов; изменение `src/blocks.json` без обновления этого assert ломает сборку. Дополнительно ассемблер требует, чтобы число `<script|style>`-блоков шаблона точно совпадало с `manifest.length`, а `body` каждого блока был ровно `@@WINROR_BLOCK_<position>@@`; `src/index.template.html` должен получить парные маркеры для новых индексов.
+- `src/core/startup-browser.js:36`: `window.winrorStartupDOM.activate(document,23)` — число блоков, которое `startup-dom.js` проверяет как `expectedCount` и сверяет с фактическим количеством `script[type="application/x-winror"]` и порядком `data-winror-order`. Несогласованное число даёт `Invalid runtime block count` и отказ активации (fail-closed).
+- `src/core/startup-dom.js` и `tests/startup-dom.cjs`: сохранить проверки `Invalid runtime block count`, `Invalid runtime block order`, `Runtime block failed: N`, отказ после incomplete activation, suspension/persisted reload. Обновляется только ожидаемое число блоков (23→24), не сами проверки.
+- `tests/build.cjs`: негативные кейсы (`Unexpected template block marker`, `Opening tag drift`, `Missing extracted block`, `Invalid module path`, `Premature closing tag`, `Symlink not allowed`) остаются обязательными; добавить/проверить кейс рассинхрона `scriptOrder` при необходимости, не удаляя существующие.
+- Итог: в implementation scope обязательно входят `src/index.template.html`, `scripts/build.cjs`, `src/core/startup-browser.js`, `tests/startup-dom.cjs`, `tests/support-center.cjs` и проверка `tests/build.cjs`; без них сборка падает или startup отклоняет блоки.
+
 ## 4. Что не входит в этот документ
 
-- Ретаргет PR #32, merge, изменение `src/`, `index.html`, `tests/run.cjs`, `src/blocks.json`.
+- Ретаргет PR #32, merge, изменение `src/`, `index.html`, `scripts/build.cjs`, `tests/run.cjs`, `src/blocks.json`, `src/index.template.html`, `src/core/startup-browser.js` — то есть любая запись кода/шаблона/манифеста в рамках этого документа.
 - Онлайн-сервер, анонимная отправка обращений, телеметрия, новые зависимости.
 - Изменение защиты веток, прав, main/default branch.
 
