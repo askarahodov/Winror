@@ -14,7 +14,13 @@ function node() {
   const bar = {style: {}};
   return {
     style: {}, dataset: {}, classList: {contains: () => false},
-    innerHTML: '', textContent: '',
+    get innerHTML() { return this._html || ''; },
+    set innerHTML(value) {
+      this._html = value;
+      const match = /<div class="content">([\s\S]*)<\/div>$/.exec(value);
+      if (match) content.innerHTML = match[1];
+    },
+    textContent: '',
     querySelector(selector) {
       if (selector === '.title span') return title;
       if (selector === '.content') return content;
