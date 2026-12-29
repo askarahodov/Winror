@@ -14,3 +14,5 @@
 `node scripts/build-modular.cjs <new-output-directory>` verifies the existing standalone, extracts 48 verified blocks and generates a compact shell with SHA-256 preflight. Existing root unchanged. Candidate requires secure HTTP(S), same-origin resources, Web Locks. No browser equivalence or CSP claim; loader failure, lifecycle during fetch and startup completion need browser tests. `tests/modular-build.cjs` checks deterministic output and malformed source order/count. CI pending.
 
 CI 52520601252 passed regression and standalone Chrome/Firefox; package skipped. Follow-up candidate adds bounded fetch, pagehide preflight cancellation guard, loopback HTTP smoke, missing/corrupt resource refusal and lock handoff. New CI pending; full equivalence not claimed.
+
+Security follow-up: CI 52521992216 passed modular HTTP smoke in both browsers. Bound each decoded response to exact expected bytes via streaming reader, shared abort/deadline, startup completion marker; add oversized resource refusal. Hashes protect against mismatch relative to trusted shell, not a compromised origin. Full parity, direct source generation and packaging remain open. New CI pending.

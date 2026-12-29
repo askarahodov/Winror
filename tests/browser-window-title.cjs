@@ -374,13 +374,14 @@ async function main() {
     if(!files.has(name)||fault==='missing'&&name==='blocks/01.js'){res.writeHead(404);res.end();return}
     let body=files.get(name);
     if(fault==='corrupt'&&name==='blocks/01.js')body=(body[0]==='x'?'y':'x')+body.slice(1);
+    if(fault==='oversize'&&name==='blocks/01.js')body+='x';
     res.writeHead(200,{'Content-Type':name.endsWith('.html')?'text/html; charset=utf-8':'application/octet-stream','Cache-Control':'no-store'});
     res.end(body);
   });
   server.listen(0,'127.0.0.1');await once(server,'listening');
   try{
     const url='http://127.0.0.1:'+server.address().port+'/';
-    for(const mode of ['missing','corrupt','']){
+    for(const mode of ['missing','corrupt','oversize','']){
       fault=mode;
       await cmd('/url',{url});
       if(mode){
