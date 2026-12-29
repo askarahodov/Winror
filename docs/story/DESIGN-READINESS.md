@@ -23,3 +23,6 @@ DR02–05 и DR09: формулировки согласованы с источ
 6. RC: #2/#3/#9/#10/#45–51/#65–68/#81 — полная проверка, права, производительность, ручной playtest. #4/#8 отдельно, без активации сервера.
 7. Future: #79 — отдельное решение после оценки.
 Не заменяет PRODUCTION-ROADMAP или технический ROADMAP. Порядок внутри foundation зависит от реальных блокеров. Каждый пакет крупный, PR develop, точный CI/review/postmerge, main только согласованный релиз. До начала кода требуется отдельное решение владельца. Полный обзор всех документов, исправление findings и согласование ресурсов остаются следующей задачей.
+
+## Legacy follow-up
+LEGACY-INVENTORY.md records source routes for all 12 endings and three existing games; CONTENT-CATALOG supplement adds legacy documents. DR08/10 partially addressed, not closed; DR01/06/07 remain. SPRINT-PLAN.md defines proposed packages and media gate. No runtime tests or visual validation performed.
