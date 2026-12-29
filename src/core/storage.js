@@ -17,12 +17,17 @@ const winrorPersistentStorage=new Proxy(Object.create(null),{
 });
 function validateStoredValue(shape,value){
   if(Array.isArray(shape)){
-    if(!Array.isArray(value)||value.length!==shape.length)return false;
+    if(!Array.isArray(value))return false;
+    if(shape.length===0)return true;
+    if(value.length!==shape.length)return false;
     return shape.every((s,i)=>validateStoredValue(s,value[i]));
   }
   if(shape&&typeof shape==='object'){
     if(!value||typeof value!=='object'||Array.isArray(value))return false;
-    return Object.keys(shape).every(key=>Object.hasOwn(value,key)&&validateStoredValue(shape[key],value[key]));
+    return Object.keys(shape).every(key=>{
+      if(!Object.hasOwn(value,key))return true;
+      return validateStoredValue(shape[key],value[key]);
+    });
   }
   return typeof value===typeof shape;
 }
