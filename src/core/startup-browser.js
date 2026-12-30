@@ -33,7 +33,7 @@
       if(suspended)throw Error('Suspended startup document');
       writeAllowed=true;
       try{
-        window.winrorStartupDOM.activate(document,23);
+        window.winrorStartupDOM.activate(document,24);
       delete window.winrorDeferStartup;
         for(const fn of deferred)fn();
       }catch(error){writeAllowed=false;throw error}

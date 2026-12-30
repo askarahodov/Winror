@@ -29,7 +29,7 @@ console.log('PASS: startup DOM adapter validates order and stops after incomplet
     let callbacks,reloads=0,activations=0;
     const window={addEventListener:(name,fn)=>{listeners[name]=fn},location:{reload(){reloads++}},
       winrorStartupController:{start(options){callbacks=options}},
-      winrorStartupDOM:{activate(doc,count){require('node:assert/strict').equal(count,23);activations++}}};
+      winrorStartupDOM:{activate(doc,count){require('node:assert/strict').equal(count,24);activations++}}};
     vm.runInNewContext(source,{window,navigator:{locks:{}},document:{getElementById:id=>id==='monitor'?monitor:status}});
     return {monitor,status,listeners,callbacks,get reloads(){return reloads},get activations(){return activations}};
   }

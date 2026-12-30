@@ -293,5 +293,17 @@
     "path": "src/apps/icons.js",
     "open": "<script id='wr-icons19'>",
     "close": "</script>"
+  },
+  {
+    "index": 48,
+    "path": "src/styles/support-center.css",
+    "open": "<style>",
+    "close": "</style>"
+  },
+  {
+    "index": 49,
+    "path": "src/apps/support-center.js",
+    "open": "<script>",
+    "close": "</script>"
   }
 ]
