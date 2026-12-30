@@ -40,6 +40,7 @@ async function preload(entries,startup){
   const controller=new AbortController();
   const suspend=()=>{suspended=true;controller.abort()};
   const deadline=setTimeout(()=>controller.abort(),15000);
+  addEventListener('pageshow',e=>{if(e.persisted)location.reload()},{capture:true});
   addEventListener('pagehide',suspend,{once:true,capture:true});
   try{
     if(!['http:','https:'].includes(location.protocol)||!isSecureContext||!crypto.subtle||!navigator.locks)throw Error('Unsupported modular context');
