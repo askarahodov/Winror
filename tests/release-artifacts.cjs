@@ -47,17 +47,17 @@ try{
   const check=()=>{
     assert(original.equals(fs.readFileSync(path.join(out,'index.html'))));
     const lines=fs.readFileSync(path.join(out,'SHA256SUMS'),'utf8').trim().split('\n');
-    assert.equal(lines.length,50);
+    assert.equal(lines.length,52);
     assert.equal(lines[0],digest+'  index.html');
     const info=JSON.parse(fs.readFileSync(path.join(out,'modular-build-info.json'),'utf8'));
-    assert.equal(info.commit,head);assert.equal(info.files.length,49);
+    assert.equal(info.commit,head);assert.equal(info.files.length,51);
     for(const entry of info.files){
       const bytes=fs.readFileSync(path.join(out,entry.name));
       assert.equal(bytes.length,entry.bytes);
       assert.equal(createHash('sha256').update(bytes).digest('hex'),entry.sha256);
       assert(lines.includes(entry.sha256+'  '+entry.name));
     }
-    assert.equal(new Set(info.files.map(e=>e.name)).size,49);
+    assert.equal(new Set(info.files.map(e=>e.name)).size,51);
     assert.deepEqual(JSON.parse(fs.readFileSync(path.join(out,'build-info.json'),'utf8')),{schemaVersion:1,commit:head,nodeVersion:process.version,artifact:'index.html',bytes:original.length,sha256:digest});
   };
   check();
