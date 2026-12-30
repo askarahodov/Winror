@@ -6,7 +6,9 @@
  const desk=document.getElementById('desk'),menu=document.getElementById('menu');
  if(!desk||!menu)return;
 
- const art=(typeof appIcon==='function'?appIcon('mail'):'')||'&#9993;';
+ const key='support-center';
+ const hidden10=load21('winrorHidden10',[]),icons10=load21('winrorIcons10',{});
+ if(hidden10.includes(key))return;
 
  function buildPanel(){
   return '<div class="support-panel" id="support-center">'+
@@ -42,23 +44,33 @@
    const body=String(data.get('body')||'').trim();
    if(!title||!body)return;
    const url='https://github.com/askarahodov/Winror/issues/new?'+new URLSearchParams({title:'[Support Center] '+title,body:'\n'+body+'\n'}).toString();
-   try{window.open(url,'_blank','noopener')}catch(error){}
+   let opened=false;
+   try{opened=!!window.open(url,'_blank','noopener')}catch(error){opened=false}
    const status=w.querySelector('#support-center-status');
-   if(status)status.textContent='Черновик открыт в новом окне браузера. Отправьте Issue вручную.';
-   form.reset();
+   if(status){
+    if(opened){
+     status.textContent='Черновик открыт в новом окне браузера. Отправьте Issue вручную.';
+     form.reset();
+    }else{
+     status.textContent='Не удалось открыть окно браузера. ';
+     const link=document.createElement('a');
+     link.href=url;link.target='_blank';link.rel='noopener';link.textContent='Открыть черновик в GitHub';
+     status.appendChild(link);
+    }
+   }
   });
   w.querySelector('#support-center-cancel').addEventListener('click',()=>{w.style.display='none'});
  }
 
  const deskIcon=document.createElement('div');
  deskIcon.className='ico';
- deskIcon.dataset.base10='base:Центр поддержки';
- deskIcon.dataset.custom10='support-center';
+ deskIcon.dataset.custom10=key;
  deskIcon.role='button';
  deskIcon.tabIndex=0;
  deskIcon.setAttribute('aria-label','Центр поддержки');
- deskIcon.innerHTML='<b>'+art+'</b>Центр поддержки';
- deskIcon.addEventListener('click',openSupport);
+ deskIcon.innerHTML='<b>'+((typeof appIcon==='function'?appIcon('mail'):'')||'&#9993;')+'</b>Центр поддержки';
+ if(icons10[key])changeIcon10(deskIcon,icons10[key]);
+ deskIcon.onclick=openSupport;
  deskIcon.addEventListener('keydown',(event)=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openSupport();}});
  desk.append(deskIcon);
 
@@ -66,7 +78,7 @@
  menuBtn.type='button';
  menuBtn.setAttribute('aria-label','Центр поддержки');
  menuBtn.textContent='Центр поддержки';
- menuBtn.addEventListener('click',openSupport);
+ menuBtn.onclick=openSupport;
  menuBtn.addEventListener('keydown',(event)=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openSupport();}});
  menu.append(menuBtn);
 })();
