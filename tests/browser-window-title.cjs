@@ -388,7 +388,7 @@ async function main() {
         let state;
         for(let i=0;i<100;i++){state=await startupState();if(state.message?.includes('Ошибка загрузки'))break;await delay(100)}
         assert(state.message?.includes('Ошибка загрузки'),JSON.stringify(state));
-        assert.equal(state.manager,false);assert.equal(state.inert,true);assert.equal(state.remaining,23);
+        assert.equal(state.manager,false);assert.equal(state.inert,true);assert.equal(state.remaining,24);
         console.log('PASS: modular runtime rejects '+mode+' resource before activation');
       }else{
         await waitActive();

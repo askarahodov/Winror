@@ -22,7 +22,7 @@ function candidate(html){
     entries.push({name,kind,sha256:hash(body),bytes:Buffer.byteLength(body)});
     return '<'+kind+attrs+' data-winror-resource="'+index+'"></'+kind+'>';
   });
-  assert.equal(scripts,23);assert.equal(styles,25);assert.equal(startups,3);
+  assert.equal(scripts,24);assert.equal(styles,26);assert.equal(startups,3);
   // Startup scripts must not execute until all resources have been verified.
   const startup=[];
   const inert=shell.replace(/<script>([\s\S]*?)<\/script>/g,(_,body)=>{startup.push(body);return '';});
