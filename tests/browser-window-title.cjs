@@ -274,7 +274,7 @@ async function main() {
   assert(blocked.message?.includes('уже открыт'),JSON.stringify(blocked));
   assert.equal(blocked.manager,false);
   assert.equal(blocked.inert,true);
-  assert.equal(blocked.remaining,23);
+  assert.equal(blocked.remaining,24);
   assert.equal(await probe(),false,'Second tab must not acquire held lock');
   await cmd('/window',{handle:first});
   await request('DELETE','/session/'+session+'/window');
@@ -333,7 +333,7 @@ async function main() {
   assert(historyState.message?.includes('уже открыт'),'History navigation must not restore an active competing runtime: '+JSON.stringify(historyState));
   assert.equal(historyState.manager,false);
   assert.equal(historyState.inert,true);
-  assert.equal(historyState.remaining,23);
+  assert.equal(historyState.remaining,24);
   console.log('PASS: history navigation cannot activate a competing runtime');
   // Linux CI only: kill the browser parent, not the driver or unrelated processes.
   if(process.platform==='linux'){

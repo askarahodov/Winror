@@ -121,23 +121,42 @@ function avatar21(i){let p=people21[i];return `<svg width="36" height="36" viewB
 const winrorPersistentStorage=new Proxy(Object.create(null),{
   get(_target,key){
     if(key==='setItem'||key==='removeItem')return (...args)=>{
-      if(typeof window!=='undefined'&&typeof window.winrorCanPersist==='function'&&!window.winrorCanPersist())throw Error('Runtime persistence suspended');
-      return localStorage[key](...args);
+      if(typeof window!=='undefined'&&typeof window.winrorCanPersist==='function'&&(!window.winrorCanPersist()||storageSuspended21))throw Error('Runtime persistence suspended');
+      const k=args[0];
+      if(key==='setItem')pendingStorageWrites21.add(k);
+      try{return localStorage[key](...args)}finally{pendingStorageWrites21.delete(k)}
     };
     throw Error('Unsupported persistence operation');
   },
   set(_target,key,value){
-    if(typeof window!=='undefined'&&typeof window.winrorCanPersist==='function'&&!window.winrorCanPersist())throw Error('Runtime persistence suspended');
-    localStorage.setItem(key,value);return true;
+    if(typeof window!=='undefined'&&typeof window.winrorCanPersist==='function'&&(!window.winrorCanPersist()||storageSuspended21))throw Error('Runtime persistence suspended');
+    pendingStorageWrites21.add(key);
+    try{localStorage.setItem(key,value);return true}finally{pendingStorageWrites21.delete(key)}
   }
 });
+function validateStoredValue(shape,value){
+  if(Array.isArray(shape)){
+    if(!Array.isArray(value))return false;
+    if(shape.length===0)return true;
+    if(value.length!==shape.length)return false;
+    return shape.every((s,i)=>validateStoredValue(s,value[i]));
+  }
+  if(shape&&typeof shape==='object'){
+    if(!value||typeof value!=='object'||Array.isArray(value))return false;
+    return Object.keys(shape).every(key=>{
+      if(!Object.hasOwn(value,key))return true;
+      return validateStoredValue(shape[key],value[key]);
+    });
+  }
+  return typeof value===typeof shape;
+}
 function load21(k,d){
   try{
     const raw=localStorage.getItem(k);
     if(raw===null)return d;
     const v=JSON.parse(raw);
     if(Array.isArray(d)){if(!Array.isArray(v))throw Error('Invalid stored array');return v}
-    if(d&&typeof d==='object'){if(!v||typeof v!=='object'||Array.isArray(v))throw Error('Invalid stored object');return {...d,...v}}
+    if(d&&typeof d==='object'){if(!validateStoredValue(d,v))throw Error('Invalid stored object');return {...d,...v}}
     return v??d;
   }catch(e){storageReadFailures21.add(k);updateStorageWarning21();return d}
 }
@@ -158,15 +177,36 @@ function updateStorageWarning21(){
     }
   }catch(e){console.warn('Winror: не удалось отобразить предупреждение о хранилище')}
 }
+let storageSuspended21=false;
+const pendingStorageWrites21=new Set();
+function failPendingStorageWrites21(){
+  for(const k of pendingStorageWrites21)storageWriteFailures21.add(k);
+  pendingStorageWrites21.clear();
+  updateStorageWarning21();
+}
+function onStoragePagehide(event){
+  if(!event||!event.persisted)return;
+  storageSuspended21=true;
+  failPendingStorageWrites21();
+}
+function onStoragePageshow(event){
+  if(!event||event.persisted)return;
+  storageSuspended21=false;
+}
+if(typeof window!=='undefined'&&typeof window.addEventListener==='function'){
+  window.addEventListener('pagehide',onStoragePagehide);
+  window.addEventListener('pageshow',onStoragePageshow);
+}
 function store21(k,v){
-  if(typeof window!=='undefined'&&typeof window.winrorCanPersist==='function'&&!window.winrorCanPersist()){storageWriteFailures21.add(k);updateStorageWarning21();return false}
+  if(typeof window!=='undefined'&&typeof window.winrorCanPersist==='function'&&(!window.winrorCanPersist()||storageSuspended21)){storageWriteFailures21.add(k);updateStorageWarning21();return false}
   if(storageReadFailures21.has(k)){updateStorageWarning21();return false}
   try{
+    pendingStorageWrites21.add(k);
     const serialized=JSON.stringify(v);
     if(typeof serialized!=='string')throw Error('Invalid stored value');
     localStorage.setItem(k,serialized);
-  }catch(e){storageWriteFailures21.add(k);updateStorageWarning21();return false}
-  storageWriteFailures21.delete(k);updateStorageWarning21();return true;
+  }catch(e){pendingStorageWrites21.delete(k);storageWriteFailures21.add(k);updateStorageWarning21();return false}
+  pendingStorageWrites21.delete(k);storageWriteFailures21.delete(k);updateStorageWarning21();return true;
 }
 
 function winrorGuardTransaction(tx){
@@ -529,11 +569,11 @@ window.fs98api={roots,registerDownload,extractBatch,findArchive:(archiveId,id)=>
   try{
    if(!navigator.mediaDevices?.getDisplayMedia||!window.MediaRecorder)throw captureError('CAP-105','Запись вкладки недоступна в этом браузере.');
    if(handleOwner===-1||typeof navigator.mediaDevices.setCaptureHandleConfig!=='function'||typeof crypto?.randomUUID!=='function')throw captureError('CAP-121','Браузер не позволяет подтвердить выбранную вкладку. Запись отключена для защиты приватности.');
-   const identity=crypto.randomUUID();
-   // file: contexts may have opaque origins. Expose only a fresh random handle, never origin or user data.
-   const origin=location.origin;const permittedOrigins=origin&&origin!=='null'?[origin]:['*'];
-   // Restrict ordinary origins to self. Opaque file:// contexts require wildcard; only a fresh random, short-lived handle is exposed.
-   handleOwner=token;navigator.mediaDevices.setCaptureHandleConfig({handle:identity,exposeOrigin:false,permittedOrigins});
+    const identity=crypto.randomUUID();
+    // file:// opaque origins (location.origin==='null') get wildcard ['*'] so Capture Handle works; non-opaque origins stay scoped to [origin].
+    // Privacy stays intact via a fresh random UUID handle + exposeOrigin:false. Residual F-002 risk: any capturing origin may read the handle.
+     const origin=location.origin;const permittedOrigins=origin&&origin!=='null'?[origin]:['*'];
+    handleOwner=token;navigator.mediaDevices.setCaptureHandleConfig({handle:identity,exposeOrigin:false,permittedOrigins});
    stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:!!includeAudio,preferCurrentTab:true,selfBrowserSurface:'include',monitorTypeSurfaces:'exclude',surfaceSwitching:'exclude'});
    if(token!==requestId||captureSuspended||!window.winrorCanPersist()){stopTracks(stream);if(token===requestId){pending=false;clearHandle(token);controls()}return}
    if(!includeAudio)for(const t of stream.getAudioTracks()){t.stop();stream.removeTrack(t)}
@@ -833,7 +873,7 @@ const squeakSound="data:audio/mpeg;base64,SUQzAwAAAABvdlRZRVIAAAAFAAAAMjAyNFRJVD
  }
  function requireConnection(app){if(online())return true;showError(app);return false}
  function assertOnline(){if(!online())throw Error("NET-619: "+why())}
- async function netFetch(url,opts={}){assertOnline();const c=new AbortController();activeRequests.add(c);try{const result=await fetch(url,{...opts,signal:c.signal});assertOnline();return result}finally{activeRequests.delete(c)}}
+ async function netFetch(url,{expectedContentType,...opts}={}){assertOnline();const c=new AbortController();activeRequests.add(c);try{const result=await fetch(url,{...opts,signal:c.signal});assertOnline();if(!result.ok){c.abort();throw Error("NET-619: "+result.status+" "+result.statusText)}const requested=new URL(url, location.href).origin;const responded=new URL(result.url).origin;if(responded!==requested){c.abort();throw Error("NET-619: неожиданный источник ответа "+responded+" (запрос "+requested+")")}if(expectedContentType){const ct=result.headers.get('content-type')||'';if(!ct.startsWith(expectedContentType)){c.abort();throw Error("NET-619: неверный content-type ответа "+ct+" (ожидается "+expectedContentType+")")}}return result}finally{activeRequests.delete(c)}}
  function stopSound(){if(audio){try{audio.pause();audio.currentTime=0}catch(e){}audio=null}}
  function play(src,volume=.72){stopSound();try{audio=new Audio(src);audio.volume=volume;audio.play().catch(()=>{})}catch(e){}}
  function render(){
@@ -1363,6 +1403,107 @@ const squeakSound="data:audio/mpeg;base64,SUQzAwAAAABvdlRZRVIAAAAFAAAAMjAyNFRJVD
  new MutationObserver(decorateMenu).observe(menu,{childList:true,subtree:true});
 })();
 </script>
+<style>#support-center{background:#ece9d8;border:1px solid #888;padding:16px;max-width:520px;max-height:75vh;overflow:auto}
+.support-panel h2,.support-panel h3{margin:0 0 10px;font-family:Tahoma,Arial,sans-serif}
+.support-faq details{border:1px solid #aaa;margin:8px 0;padding:6px}
+.support-faq summary{cursor:pointer;font-weight:bold}
+.support-faq p{margin:6px 0 0}
+.support-form label{display:block;margin:8px 0 4px;font-weight:bold}
+.support-form input,.support-form textarea{width:100%;box-sizing:border-box;padding:6px;border:1px solid #666}
+.support-form textarea{min-height:120px;resize:vertical}
+.support-form button{margin-top:10px;padding:6px 12px;cursor:pointer}
+.support-form button[type="button"]{background:#e0e0e0}
+#support-center-status{margin-top:8px;color:#006400}
+.support-form input:focus-visible,.support-form textarea:focus-visible,.support-form button:focus-visible{outline:3px solid #006400;outline-offset:2px}
+@media (max-width:620px){#support-center{max-width:95vw;padding:12px;max-height:80vh}}
+@media (max-width:680px){#support-center{width:94vw}}
+</style>
+<script type="application/x-winror" data-winror-order="23">(()=>{
+ 'use strict';
+ if(window.__winrorSupportCenterInstalled)return;
+ window.__winrorSupportCenterInstalled=true;
+
+ const desk=document.getElementById('desk'),menu=document.getElementById('menu');
+ if(!desk||!menu)return;
+
+ const key='support-center';
+  const hidden10=load21('winrorHidden10',[]),icons10=load21('winrorIcons10',{});
+
+ function buildPanel(){
+  return '<div class="support-panel" id="support-center">'+
+   '<div class="support-header"><h2>Центр поддержки Winror</h2></div>'+
+   '<div class="support-faq">'+
+   '<h3>Часто задаваемые вопросы</h3>'+
+   '<details><summary>Как открыть приложение?</summary><p>Нажмите ярлык на рабочем столе или выберите приложение в меню \u00abПуск\u00bb.</p></details>'+
+   '<details><summary>Где хранятся данные?</summary><p>Локально в вашем браузере (localStorage и IndexedDB). Сервер и онлайн-аккаунты не используются.</p></details>'+
+   '<details><summary>Есть ли телеметрия или автоматическая отправка?</summary><p>Нет. Обращение готовит только черновик GitHub Issue и открывает его по вашему явному действию.</p></details>'+
+   '</div>'+
+   '<div class="support-form">'+
+   '<h3>Написать в поддержку</h3>'+
+   '<form id="support-center-form" novalidate>'+
+   '<label>Тема <input name="title" required maxlength="200"></label>'+
+   '<label>Описание <textarea name="body" required maxlength="4000"></textarea></label>'+
+   '<button type="submit">Открыть черновик в GitHub Issues</button>'+
+   '<button type="button" id="support-center-cancel">Отмена</button>'+
+   '<p id="support-center-status" aria-live="polite"></p>'+
+   '</form>'+
+   '</div>'+
+   '</div>';
+ }
+
+  function openSupport(){
+   menu.style.display='none';
+   if(typeof win!=='function'){alert('Окно недоступно: функция win() не найдена.');return;}
+  const w=win('Центр поддержки',buildPanel(),'support-center');
+  const form=w&&w.querySelector('#support-center-form');
+  if(!form)return;
+  form.addEventListener('submit',(event)=>{
+   event.preventDefault();
+   const data=new FormData(form);
+   const title=String(data.get('title')||'').trim();
+   const body=String(data.get('body')||'').trim();
+   if(!title||!body)return;
+   const url='https://github.com/askarahodov/Winror/issues/new?'+new URLSearchParams({title:'[Support Center] '+title,body:'\n'+body+'\n'}).toString();
+   let opened=false,openedWindow=null;
+   try{openedWindow=window.open(url,'_blank')}catch(error){openedWindow=null}
+   if(openedWindow){try{openedWindow.opener=null}catch(error){}opened=true}
+   const status=w.querySelector('#support-center-status');
+   if(status){
+    if(opened){
+     status.textContent='Черновик открыт в новом окне браузера. Отправьте Issue вручную.';
+     form.reset();
+    }else{
+     status.textContent='Не удалось открыть окно браузера. ';
+     const link=document.createElement('a');
+     link.href=url;link.target='_blank';link.rel='noopener';link.textContent='Открыть черновик в GitHub';
+     status.appendChild(link);
+    }
+   }
+  });
+  w.querySelector('#support-center-cancel').addEventListener('click',()=>{w.style.display='none'});
+ }
+
+ const deskIcon=document.createElement('div');
+ deskIcon.className='ico';
+ deskIcon.dataset.custom10=key;
+ deskIcon.role='button';
+ deskIcon.tabIndex=0;
+ deskIcon.setAttribute('aria-label','Центр поддержки');
+ deskIcon.innerHTML='<b>'+((typeof appIcon==='function'?appIcon('mail'):'')||'&#9993;')+'</b>Центр поддержки';
+ if(icons10[key])changeIcon10(deskIcon,icons10[key]);
+ deskIcon.onclick=openSupport;
+  deskIcon.addEventListener('keydown',(event)=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openSupport();}});
+  if(!hidden10.includes(key))desk.append(deskIcon);
+
+ const menuBtn=document.createElement('button');
+ menuBtn.type='button';
+ menuBtn.setAttribute('aria-label','Центр поддержки');
+ menuBtn.textContent='Центр поддержки';
+ menuBtn.onclick=openSupport;
+ menuBtn.addEventListener('keydown',(event)=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openSupport();}});
+ menu.append(menuBtn);
+})();
+</script>
 <script>// Startup controller candidate. Not wired into the generated HTML yet.
 (function(root){
   'use strict';
@@ -1448,7 +1589,7 @@ const squeakSound="data:audio/mpeg;base64,SUQzAwAAAABvdlRZRVIAAAAFAAAAMjAyNFRJVD
       if(suspended)throw Error('Suspended startup document');
       writeAllowed=true;
       try{
-        window.winrorStartupDOM.activate(document,23);
+        window.winrorStartupDOM.activate(document,24);
       delete window.winrorDeferStartup;
         for(const fn of deferred)fn();
       }catch(error){writeAllowed=false;throw error}

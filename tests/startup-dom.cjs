@@ -29,7 +29,7 @@ console.log('PASS: startup DOM adapter validates order and stops after incomplet
     let callbacks,reloads=0,activations=0;
     const window={addEventListener:(name,fn)=>{listeners[name]=fn},location:{reload(){reloads++}},
       winrorStartupController:{start(options){callbacks=options}},
-      winrorStartupDOM:{activate(doc,count){require('node:assert/strict').equal(count,23);activations++}}};
+      winrorStartupDOM:{activate(doc,count){require('node:assert/strict').equal(count,24);activations++}}};
     vm.runInNewContext(source,{window,navigator:{locks:{}},document:{getElementById:id=>id==='monitor'?monitor:status}});
     return {monitor,status,listeners,callbacks,get reloads(){return reloads},get activations(){return activations}};
   }
@@ -79,11 +79,11 @@ console.log('PASS: startup DOM adapter validates order and stops after incomplet
   a.equal(opened,0);
   allowed=true;
   const completed=run("winrorWriteTransaction(db,'videos')");
-  a.equal(listeners.size,1);completed.finish();a.equal(listeners.size,0);
+  a.equal(listeners.size,3);completed.finish();a.equal(listeners.size,2);
   run("winrorWriteTransaction(db,'videos')");
   allowed=false;
   for(const fn of [...listeners])fn();
-  a.equal(aborted,1);a.equal(listeners.size,0);
+  a.equal(aborted,1);a.equal(listeners.size,2);
   ctx.upgrade=transaction();
   a.throws(()=>run("winrorGuardTransaction(upgrade)"),/suspended/);
   a.equal(aborted,2);
@@ -101,4 +101,30 @@ console.log('PASS: startup DOM adapter validates order and stops after incomplet
   request.onupgradeneeded();
   a.equal(aborted,1);
   console.log('PASS: read-only database open refuses implicit schema creation');
+}
+
+{
+  const a=require('node:assert/strict'),vm=require('node:vm');
+  const source=require('node:fs').readFileSync(require('node:path').join(__dirname,'../src/core/storage.js'),'utf8');
+  let allowed=true;
+  const data=new Map(),listeners=new Set();
+  const window={winrorCanPersist:()=>allowed,addEventListener:(name,fn)=>listeners.add(fn),removeEventListener:(name,fn)=>listeners.delete(fn)};
+  const localStorage={setItem:(k,v)=>data.set(k,String(v)),removeItem:k=>data.delete(k),getItem:k=>data.get(k)??null};
+  const ctx=vm.createContext({window,localStorage,console:{warn(){}},document:{getElementById:()=>null,createElement:()=>{throw Error('fixture')}}});
+  vm.runInContext(source,ctx);
+  const run=code=>vm.runInContext(code,ctx);
+  const suspend=()=>{for(const fn of listeners)fn({persisted:true});};
+  const resume=()=>{for(const fn of listeners)fn({persisted:false});};
+  run("winrorPersistentStorage.setItem('k1','v1');winrorPersistentStorage.k2='v2'");
+  a.equal(data.get('k1'),'v1');a.equal(data.get('k2'),'v2');
+  for(const fn of listeners)fn({persisted:false});
+  a.equal(run("store21('k3',7)"),true);a.equal(data.get('k3'),'7');
+  suspend();
+  a.equal(run("store21('k4',8)"),false);
+  a.throws(()=>run("winrorPersistentStorage.setItem('k5','v5')"),/suspended/);
+  a.throws(()=>run("winrorPersistentStorage.k6='v6'"),/suspended/);
+  a.equal(data.has('k4'),false);a.equal(data.has('k5'),false);a.equal(data.has('k6'),false);
+  resume();
+  a.equal(run("store21('k4',8)"),true);a.equal(data.get('k4'),'8');
+  console.log('PASS: storage21 suspend blocks writes until resume; non-persisted pagehide is ignored');
 }

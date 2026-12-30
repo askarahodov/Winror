@@ -163,11 +163,11 @@
   try{
    if(!navigator.mediaDevices?.getDisplayMedia||!window.MediaRecorder)throw captureError('CAP-105','Запись вкладки недоступна в этом браузере.');
    if(handleOwner===-1||typeof navigator.mediaDevices.setCaptureHandleConfig!=='function'||typeof crypto?.randomUUID!=='function')throw captureError('CAP-121','Браузер не позволяет подтвердить выбранную вкладку. Запись отключена для защиты приватности.');
-   const identity=crypto.randomUUID();
-   // file: contexts may have opaque origins. Expose only a fresh random handle, never origin or user data.
-   const origin=location.origin;const permittedOrigins=origin&&origin!=='null'?[origin]:['*'];
-   // Restrict ordinary origins to self. Opaque file:// contexts require wildcard; only a fresh random, short-lived handle is exposed.
-   handleOwner=token;navigator.mediaDevices.setCaptureHandleConfig({handle:identity,exposeOrigin:false,permittedOrigins});
+    const identity=crypto.randomUUID();
+    // file:// opaque origins (location.origin==='null') get wildcard ['*'] so Capture Handle works; non-opaque origins stay scoped to [origin].
+    // Privacy stays intact via a fresh random UUID handle + exposeOrigin:false. Residual F-002 risk: any capturing origin may read the handle.
+     const origin=location.origin;const permittedOrigins=origin&&origin!=='null'?[origin]:['*'];
+    handleOwner=token;navigator.mediaDevices.setCaptureHandleConfig({handle:identity,exposeOrigin:false,permittedOrigins});
    stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:!!includeAudio,preferCurrentTab:true,selfBrowserSurface:'include',monitorTypeSurfaces:'exclude',surfaceSwitching:'exclude'});
    if(token!==requestId||captureSuspended||!window.winrorCanPersist()){stopTracks(stream);if(token===requestId){pending=false;clearHandle(token);controls()}return}
    if(!includeAudio)for(const t of stream.getAudioTracks()){t.stop();stream.removeTrack(t)}
