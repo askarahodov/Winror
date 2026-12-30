@@ -46,8 +46,10 @@ assert(js.includes("typeof win!=='function'"),'graceful fallback when win missin
 assert(js.includes("role='button'"),'role button missing');
 assert(js.includes("tabIndex=0"),'tabIndex 0 missing');
 assert(js.includes("setAttribute('aria-label'"),'aria-label missing');
+assert(js.includes("if(!hidden10.includes(key))desk.append(deskIcon)"),'hidden10 must gate only desk icon append');
 assert(js.includes('desk.append(deskIcon)'),'desk icon not appended');
 assert(js.includes('menu.append(menuBtn)'),'menu button not appended');
+assert(js.indexOf('menu.append(menuBtn)')>js.indexOf('if(!hidden10.includes(key))'),'menu button appended even when hidden10 includes key');
 assert(!/\bfetch\b/.test(js),'fetch must not be used');
 assert(!/XMLHttpRequest/.test(js),'XMLHttpRequest must not be used');
 assert(!/\bsendBeacon\b/.test(js),'sendBeacon must not be used');
@@ -59,8 +61,11 @@ assert(js.includes("hidden10.includes(key)"),'hidden preference check missing');
 assert(/icons10\[key\]/.test(js)&&js.includes("changeIcon10"),'saved icon application missing');
 
 // 5. Blocked window.open preserves draft, shows fallback link, no false success.
-assert(js.includes("window.open(url,'_blank','noopener')"),'window.open call missing');
+assert(js.includes("window.open(url,'_blank')"),'window.open call without noopener missing');
+assert(!/window\.open\([\s\S]{0,40}?'noopener'/.test(js),'noopener feature must not be passed to window.open');
 assert(/let opened=false/.test(js),'window.open return value not captured');
+assert(/openedWindow\.opener=null/.test(js),'opener isolation (opener=null) missing');
+assert(/try\{openedWindow\.opener=null\}/.test(js),'opener nulling must be inside try/catch');
 assert(/if\(opened\)\{/.test(js),'success branch keyed on opened missing');
 const submit=js.slice(js.indexOf('form.addEventListener(\'submit\''));
 assert(submit.includes('form.reset();'),'form.reset present');
