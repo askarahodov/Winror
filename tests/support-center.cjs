@@ -42,6 +42,7 @@ assert(js.includes("menuBtn.onclick=openSupport"),'menu launcher onclick missing
 assert(!js.includes("deskIcon.addEventListener('click'"),'desk click must use onclick property');
 assert(!js.includes("menuBtn.addEventListener('click'"),'menu click must use onclick property');
 assert(js.includes("event.key==='Enter'||event.key===' '"),'Enter/Space keyboard access missing');
+assert(js.includes("menu.style.display='none'"),'Start menu dismissed on support-center launch missing');
 assert(js.includes("typeof win!=='function'"),'graceful fallback when win missing missing');
 assert(js.includes("role='button'"),'role button missing');
 assert(js.includes("tabIndex=0"),'tabIndex 0 missing');

@@ -31,8 +31,9 @@
    '</div>';
  }
 
- function openSupport(){
-  if(typeof win!=='function'){alert('Окно недоступно: функция win() не найдена.');return;}
+  function openSupport(){
+   menu.style.display='none';
+   if(typeof win!=='function'){alert('Окно недоступно: функция win() не найдена.');return;}
   const w=win('Центр поддержки',buildPanel(),'support-center');
   const form=w&&w.querySelector('#support-center-form');
   if(!form)return;
