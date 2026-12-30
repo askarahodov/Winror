@@ -1,3 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="360" height="160" viewBox="0 0 360 160">
+<title>Архивная маркировка снимка памяти.</title>
+<desc>Архивная маркировка снимка памяти.</desc>
 <rect x="0" y="0" width="360" height="160" fill="#e8dfc8" stroke="none" rx="0"/><rect x="8" y="8" width="344" height="144" fill="none" stroke="#354a48" rx="4"/><rect x="9" y="9" width="342" height="36" fill="#354a48" stroke="none" rx="0"/><text x="24" y="34" font-family="monospace" font-size="21" fill="#e8dfc8" font-weight="bold">ARCHIVE / 98</text><text x="24" y="75" font-family="monospace" font-size="22" fill="#343a33" font-weight="bold">MEMORY SNAPSHOT</text><text x="24" y="105" font-family="monospace" font-size="17" fill="#343a33" font-weight="normal">Состояние: проверка</text><text x="24" y="133" font-family="monospace" font-size="15" fill="#a35a48" font-weight="bold">Оригинал не изменять</text>
 </svg>
