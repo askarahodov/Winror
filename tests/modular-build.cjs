@@ -6,11 +6,13 @@ const a=candidate(html),b=candidate(html);
 assert.deepEqual(a,b);assert.deepEqual(fromSources(),a);assert.equal(a.size,51);
 assert(Buffer.byteLength(a.get('index.html'))<=20480);
 assert.equal((a.get('index.html').match(/data-winror-resource="/g)||[]).length,50);
+assert(a.get('index.html').includes('<style id="winror-modular-loading">#monitor{display:none}</style>'),'missing modular loading style');
 assert.throws(()=>candidate(html.replace('data-winror-order="0"','data-winror-order="9"')),/order/);
 assert.throws(()=>candidate(html.replace(/<style>[\s\S]*?<\/style>/,'')));
 const src=preload.toString();
 assert(src.includes('pageshow')&&src.includes('persisted')&&src.includes('location.reload'),'missing pageshow persisted reload guard');
 assert(src.includes('pagehide'),'missing pagehide suspend/abort');
+assert(src.includes('winror-modular-loading')&&src.includes('loading.remove()'),'missing loading style removal in preload');
 console.log('PASS: deterministic modular candidate, shell limit, order and missing block rejection');
 
 const {outputs,write}=require('../scripts/build-dual.cjs');
