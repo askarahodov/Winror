@@ -16,7 +16,7 @@ const run=(extra={})=>call(process.execPath,['scripts/release-artifacts.cjs'],ex
 function fail(result,pattern){assert.notEqual(result.status,0);assert.match(result.stderr,pattern)}
 const out=path.join(temp,'release-artifacts');
 try{
-  for(const name of ['src','index.html','scripts/build.cjs','scripts/release-artifacts.cjs','.gitattributes']){
+  for(const name of ['src','index.html','scripts/build.cjs','scripts/release-artifacts.cjs','scripts/build-dual.cjs','scripts/build-modular.cjs','.gitattributes']){
     const dest=path.join(temp,name);
     fs.mkdirSync(path.dirname(dest),{recursive:true});
     fs.cpSync(path.join(root,name),dest,{recursive:true});
@@ -43,10 +43,21 @@ try{
   assert(!fs.existsSync(out));
   const result=run({GITHUB_SHA:head});
   assert.equal(result.status,0,result.stderr);
-  assert.deepEqual(fs.readdirSync(out).sort(),['SHA256SUMS','build-info.json','index.html']);
+  assert.deepEqual(fs.readdirSync(out).sort(),['SHA256SUMS','build-info.json','index.html','modular','modular-build-info.json']);
   const check=()=>{
     assert(original.equals(fs.readFileSync(path.join(out,'index.html'))));
-    assert.equal(fs.readFileSync(path.join(out,'SHA256SUMS'),'utf8'),digest+'  index.html\n');
+    const lines=fs.readFileSync(path.join(out,'SHA256SUMS'),'utf8').trim().split('\n');
+    assert.equal(lines.length,52);
+    assert.equal(lines[0],digest+'  index.html');
+    const info=JSON.parse(fs.readFileSync(path.join(out,'modular-build-info.json'),'utf8'));
+    assert.equal(info.commit,head);assert.equal(info.files.length,51);
+    for(const entry of info.files){
+      const bytes=fs.readFileSync(path.join(out,entry.name));
+      assert.equal(bytes.length,entry.bytes);
+      assert.equal(createHash('sha256').update(bytes).digest('hex'),entry.sha256);
+      assert(lines.includes(entry.sha256+'  '+entry.name));
+    }
+    assert.equal(new Set(info.files.map(e=>e.name)).size,51);
     assert.deepEqual(JSON.parse(fs.readFileSync(path.join(out,'build-info.json'),'utf8')),{schemaVersion:1,commit:head,nodeVersion:process.version,artifact:'index.html',bytes:original.length,sha256:digest});
   };
   check();
